@@ -349,7 +349,7 @@ input,select,textarea{max-width:100%;min-width:0;}
     <div id="doc-status" style="font-size:0.85rem;font-weight:600;margin-bottom:10px;"></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn doc-act" style="background:#25D366;color:#fff;" onclick="docSend('wa')">💬 WhatsApp</button>
-      <button class="btn doc-act" style="background:#EA4335;color:#fff;" onclick="docSend('mail')">📧 Email</button>
+      <button class="btn doc-act" style="background:#EA4335;color:#fff;" onclick="docSend('mail')">📧 Envoyer par email (1 clic)</button>
       <button class="btn doc-act" style="background:#5856D6;color:#fff;" onclick="docSend('sms')">📱 SMS</button>
       <button class="btn doc-act" style="background:#e3f2fd;color:var(--blue);" onclick="docDownload()">⬇ Télécharger le PDF</button>
       <button class="btn" id="doc-print" style="background:#0b3c5d;color:#fff;" onclick="docPrint()">🖨 Imprimer</button>
@@ -2688,9 +2688,45 @@ window.docDownload=async function(){
 async function docMarkSent(d){ try{ if(d.kind==='invoice') await update(ref(db,'jobs/'+d.jobId),{sentInvoice:new Date().toISOString()}); }catch(e){} }
 window.docSend=async function(kind){
   const d=window._doc; if(!d) return;
+  if(kind==='mail'&&!d.email){
+    const lbl=d.kind==='invoice'?'du client':'de la personne';
+    const v=(prompt('Aucun courriel enregistré. Courriel '+lbl+' :','')||'').trim();
+    if(!v) return;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ notify('⚠️ Courriel invalide','var(--red)'); return; }
+    d.email=v;
+    try{
+      if(d.kind==='invoice'){ const j=window.jobs[d.jobId]||{}; if(j.clientId) await update(ref(db,'clients/'+j.clientId),{email:v}); await update(ref(db,'jobs/'+d.jobId),{clientEmail:v}); }
+      else if(d.kind==='payslip'&&window._ps&&window._ps.empId) await update(ref(db,'employees/'+window._ps.empId),{email:v});
+    }catch(e){}
+  }
   const blob=await docBlob(d), file=new File([blob],d.file,{type:'application/pdf'});
   const mobile=matchMedia('(pointer:coarse)').matches;
-  if(mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
+  if(kind==='mail'){
+    // Envoi direct en 1 clic (Apps Script) ; si ça échoue → Gmail avec le courriel pré-rempli
+    if(!confirm('Envoyer « '+d.title+' » avec le PDF à '+d.email+' ?')) return;
+    const btns=document.querySelectorAll('#modal-doc .doc-act'); btns.forEach(b=>b.disabled=true);
+    const st=document.getElementById('doc-status'); const prev=st.textContent, prevColor=st.style.color;
+    st.style.color='#888'; st.textContent='⏳ Envoi en cours…';
+    try{
+      const user=firebase.auth().currentUser; if(!user) throw new Error('Non connecté');
+      const idToken=await user.getIdToken();
+      const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob);});
+      const r=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'send_doc',idToken,to:d.email,subject:d.subject,text:d.text,filename:d.file,pdfBase64:b64})});
+      const out=await r.json();
+      if(!out||out.result!=='ok') throw new Error((out&&out.error)||'réponse invalide');
+      await docMarkSent(d);
+      notify('✅ Envoyé à '+d.email,'var(--green)');
+      closeModal('modal-doc'); return;
+    }catch(err){
+      st.style.color='var(--red)'; st.textContent='⚠️ Envoi direct impossible ('+(err&&err.message||'erreur')+') — ouverture de Gmail';
+      btns.forEach(b=>b.disabled=false);
+      await window.docDownload();
+      window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email||'')+'&su='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text),'_blank');
+      return;
+    }
+  }
+  // Email : le menu de partage ne peut pas pré-remplir le destinataire → on ouvre Gmail avec le courriel déjà rempli
+  if(kind!=='mail'&&mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file],title:d.title,text:d.text}); await docMarkSent(d); notify('📤 PDF partagé'); return; }
     catch(e){ if(e&&e.name==='AbortError') return; }
   }
@@ -2699,7 +2735,7 @@ window.docSend=async function(kind){
   else if(kind==='sms') sendSMS(d.phone,d.text);
   else window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email||'')+'&su='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text),'_blank');
   await docMarkSent(d);
-  notify('⬇ PDF téléchargé — joignez-le au message','var(--green)');
+  notify(kind==='mail'?'⬇ PDF téléchargé · Gmail ouvert avec '+d.email+' — joignez le PDF puis Envoyer':'⬇ PDF téléchargé — joignez-le au message','var(--green)');
 };
 
 
