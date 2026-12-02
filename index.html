@@ -349,7 +349,7 @@ input,select,textarea{max-width:100%;min-width:0;}
     <div id="doc-status" style="font-size:0.85rem;font-weight:600;margin-bottom:10px;"></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn doc-act" style="background:#25D366;color:#fff;" onclick="docSend('wa')">💬 WhatsApp</button>
-      <button class="btn doc-act" style="background:#EA4335;color:#fff;" onclick="docSend('mail')">📧 Envoyer par email (1 clic)</button>
+      <button class="btn doc-act" style="background:#EA4335;color:#fff;" onclick="docSend('mail')">📧 Email</button>
       <button class="btn doc-act" style="background:#5856D6;color:#fff;" onclick="docSend('sms')">📱 SMS</button>
       <button class="btn doc-act" style="background:#e3f2fd;color:var(--blue);" onclick="docDownload()">⬇ Télécharger le PDF</button>
       <button class="btn" id="doc-print" style="background:#0b3c5d;color:#fff;" onclick="docPrint()">🖨 Imprimer</button>
@@ -835,8 +835,6 @@ window.jobDayFilter = 'all';
 window.clientFilter = 'active';
 window.INACTIVE_DAYS = 60;
 
-// Taxe (TPS). 0 = on ne collecte pas encore la taxe. Quand vous serez inscrit : mettre 0.05
-const GST_RATE=0;
 const SHEETS_URL='https://script.google.com/macros/s/AKfycbzWdyU5WQq8oY1UA1wmw0TF4gUpvjRwPQ9Smm8EsoOUpOjff7EGPXwC8BK4OPFMqmaH/exec';
 const EMP_URL = location.origin + location.pathname.replace('index.html','') + 'employee.html';
 const GOOGLE_REVIEW = 'https://g.page/r/CYme-2qu1O2QEBM/review';
@@ -2598,7 +2596,7 @@ function buildInvoiceDoc(jobId){
   const j=window.jobs[jobId]; if(!j) return null;
   const cl=window.clients[j.clientId]||{};
   const num='CS-'+new Date(j.createdAt||Date.now()).toISOString().slice(0,10).replace(/-/g,'')+'-'+j.id.slice(-4).toUpperCase();
-  const sub=j.price||0, gst=Math.round(sub*GST_RATE*100)/100, tot=Math.round((sub+gst)*100)/100;
+  const sub=j.price||0, gst=Math.round(sub*0.05*100)/100, tot=Math.round((sub+gst)*100)/100;
   const addons=(j.addons||[]).map(a=>`<div class="small">• ${pdfEsc(a)}</div>`).join('');
   const body=`<h1>INVOICE</h1>
   <div class="meta">
@@ -2608,12 +2606,12 @@ function buildInvoiceDoc(jobId){
   <table><thead><tr><th>Description</th><th class="n">Amount</th></tr></thead><tbody>
     <tr><td><b>${pdfEsc(j.service||'Cleaning')}</b>${j.size?' — '+pdfEsc(j.size):''}${j.duration?'<div class="small">Duration: '+pdfEsc(j.duration)+'</div>':''}${addons}</td><td class="n">${money(sub)}</td></tr>
   </tbody></table>
-  <table class="tot">${GST_RATE?'<tr><td>Subtotal</td><td class="n">'+money(sub)+'</td></tr>':''}${GST_RATE?'<tr><td>GST ('+Math.round(GST_RATE*100)+'%)</td><td class="n">'+money(gst)+'</td></tr>':''}<tr class="g"><td>TOTAL</td><td class="n">${money(tot)}</td></tr></table>
+  <table class="tot"><tr><td>Subtotal</td><td class="n">${money(sub)}</td></tr><tr><td>GST (5%)</td><td class="n">${money(gst)}</td></tr><tr class="g"><td>TOTAL</td><td class="n">${money(tot)}</td></tr></table>
   <div class="box"><b>Payment</b><br>Interac e-Transfer: tatianaakouma@gmail.com — reference “${pdfEsc(num)}”<br>Cash accepted · Credit card on request</div>
   <p style="margin-top:22px">Thank you for choosing CleanSwift Edmonton! 💚</p>`;
   const email=cl.email||j.clientEmail||'';
   return {kind:'invoice',jobId,title:'Invoice '+num,file:'CleanSwift-Invoice-'+num+'.pdf',body,phone:j.clientPhone||'',email,subject:'CleanSwift Invoice '+num+' — '+(j.service||'')+' — '+money(tot),
-    text:'Hi '+(j.clientName||'')+', please find attached your CleanSwift invoice '+num+' — total '+money(tot)+(GST_RATE?' (GST included).':'.')+'\nPay by Interac e-Transfer: tatianaakouma@gmail.com — ref "'+num+'".\nThank you! — CleanSwift Edmonton · +1 368 885 5157 · cleanswifts.com'};
+    text:'Hi '+(j.clientName||'')+', please find attached your CleanSwift invoice '+num+' — total '+money(tot)+' (GST included).\nPay by Interac e-Transfer: tatianaakouma@gmail.com — ref "'+num+'".\nThank you! — CleanSwift Edmonton · +1 368 885 5157 · cleanswifts.com'};
 }
 window.printInvoice=function(jobId){const d=buildInvoiceDoc(jobId);if(d)openLetterhead(d.title,d.body);};
 function buildPayslipDoc(ps){
@@ -2690,45 +2688,9 @@ window.docDownload=async function(){
 async function docMarkSent(d){ try{ if(d.kind==='invoice') await update(ref(db,'jobs/'+d.jobId),{sentInvoice:new Date().toISOString()}); }catch(e){} }
 window.docSend=async function(kind){
   const d=window._doc; if(!d) return;
-  if(kind==='mail'&&!d.email){
-    const lbl=d.kind==='invoice'?'du client':'de la personne';
-    const v=(prompt('Aucun courriel enregistré. Courriel '+lbl+' :','')||'').trim();
-    if(!v) return;
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ notify('⚠️ Courriel invalide','var(--red)'); return; }
-    d.email=v;
-    try{
-      if(d.kind==='invoice'){ const j=window.jobs[d.jobId]||{}; if(j.clientId) await update(ref(db,'clients/'+j.clientId),{email:v}); await update(ref(db,'jobs/'+d.jobId),{clientEmail:v}); }
-      else if(d.kind==='payslip'&&window._ps&&window._ps.empId) await update(ref(db,'employees/'+window._ps.empId),{email:v});
-    }catch(e){}
-  }
   const blob=await docBlob(d), file=new File([blob],d.file,{type:'application/pdf'});
   const mobile=matchMedia('(pointer:coarse)').matches;
-  if(kind==='mail'){
-    // Envoi direct en 1 clic (Apps Script) ; si ça échoue → Gmail avec le courriel pré-rempli
-    if(!confirm('Envoyer « '+d.title+' » avec le PDF à '+d.email+' ?')) return;
-    const btns=document.querySelectorAll('#modal-doc .doc-act'); btns.forEach(b=>b.disabled=true);
-    const st=document.getElementById('doc-status'); const prev=st.textContent, prevColor=st.style.color;
-    st.style.color='#888'; st.textContent='⏳ Envoi en cours…';
-    try{
-      const user=firebase.auth().currentUser; if(!user) throw new Error('Non connecté');
-      const idToken=await user.getIdToken();
-      const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob);});
-      const r=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'send_doc',idToken,to:d.email,subject:d.subject,text:d.text,filename:d.file,pdfBase64:b64})});
-      const out=await r.json();
-      if(!out||out.result!=='ok') throw new Error((out&&out.error)||'réponse invalide');
-      await docMarkSent(d);
-      notify('✅ Envoyé à '+d.email,'var(--green)');
-      closeModal('modal-doc'); return;
-    }catch(err){
-      st.style.color='var(--red)'; st.textContent='⚠️ Envoi direct impossible ('+(err&&err.message||'erreur')+') — ouverture de Gmail';
-      btns.forEach(b=>b.disabled=false);
-      await window.docDownload();
-      window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email||'')+'&su='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text),'_blank');
-      return;
-    }
-  }
-  // Email : le menu de partage ne peut pas pré-remplir le destinataire → on ouvre Gmail avec le courriel déjà rempli
-  if(kind!=='mail'&&mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
+  if(mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file],title:d.title,text:d.text}); await docMarkSent(d); notify('📤 PDF partagé'); return; }
     catch(e){ if(e&&e.name==='AbortError') return; }
   }
@@ -2737,7 +2699,7 @@ window.docSend=async function(kind){
   else if(kind==='sms') sendSMS(d.phone,d.text);
   else window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email||'')+'&su='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text),'_blank');
   await docMarkSent(d);
-  notify(kind==='mail'?'⬇ PDF téléchargé · Gmail ouvert avec '+d.email+' — joignez le PDF puis Envoyer':'⬇ PDF téléchargé — joignez-le au message','var(--green)');
+  notify('⬇ PDF téléchargé — joignez-le au message','var(--green)');
 };
 
 
@@ -3494,7 +3456,7 @@ window.sendInvoiceByEmail = function(jobId){
 
   const invoiceNum='CS-'+new Date(j.createdAt||Date.now()).toISOString().slice(0,10).replace(/-/g,'')+'-'+j.id.slice(-4).toUpperCase();
   const subtotal=j.price||0;
-  const gst=Math.round(subtotal*GST_RATE*100)/100;
+  const gst=Math.round(subtotal*0.05*100)/100;
   const total=Math.round((subtotal+gst)*100)/100;
   const addons=j.addons||[];
 
@@ -3520,8 +3482,8 @@ window.sendInvoiceByEmail = function(jobId){
   body+=`\n━━━━━━━━━━━━━━━━━━━━\n`;
   body+=`PRICING\n`;
   body+=`━━━━━━━━━━━━━━━━━━━━\n`;
-  if(GST_RATE) body+=`Subtotal:   $${subtotal.toFixed(2)}\n`;
-  if(GST_RATE) body+=`GST (5%):   $${gst.toFixed(2)}\n`;
+  body+=`Subtotal:   $${subtotal.toFixed(2)}\n`;
+  body+=`GST (5%):   $${gst.toFixed(2)}\n`;
   body+=`TOTAL:      $${total.toFixed(2)}\n\n`;
   body+=`━━━━━━━━━━━━━━━━━━━━\n`;
   body+=`PAYMENT\n`;
@@ -3549,10 +3511,10 @@ window.sendInvoiceBySMS = function(jobId){
   const j=window.jobs[jobId];if(!j)return;
   const invoiceNum='CS-'+new Date(j.createdAt||Date.now()).toISOString().slice(0,10).replace(/-/g,'')+'-'+j.id.slice(-4).toUpperCase();
   const subtotal=j.price||0;
-  const gst=Math.round(subtotal*GST_RATE*100)/100;
+  const gst=Math.round(subtotal*0.05*100)/100;
   const total=Math.round((subtotal+gst)*100)/100;
 
-  const msg=`CleanSwift Edmonton — Invoice ${invoiceNum}\n${j.service} — ${fmtDate(j.date)}\n${GST_RATE?`Subtotal: $${subtotal} + GST $${gst} = `:''}TOTAL $${total}\n\nPay via Interac:\ntatianaakouma@gmail.com\nRef: "${invoiceNum}"\n\nThank you! cleanswifts.com`;
+  const msg=`CleanSwift Edmonton — Invoice ${invoiceNum}\n${j.service} — ${fmtDate(j.date)}\nSubtotal: $${subtotal} + GST $${gst} = TOTAL $${total}\n\nPay via Interac:\ntatianaakouma@gmail.com\nRef: "${invoiceNum}"\n\nThank you! cleanswifts.com`;
 
   sendSMS(j.clientPhone,msg);
   notify('📱 SMS Invoice envoyé!');
@@ -3565,7 +3527,7 @@ window.sendInvoiceToClient = async function(jobId){
 
   // Calcul GST
   const subtotal=j.price||0;
-  const gst=Math.round(subtotal*GST_RATE*100)/100;
+  const gst=Math.round(subtotal*0.05*100)/100;
   const total=Math.round((subtotal+gst)*100)/100;
 
   // Add-ons liste
@@ -3607,9 +3569,9 @@ window.sendInvoiceToClient = async function(jobId){
   msg+=`\n━━━━━━━━━━━━━━━━━━━━\n`;
   msg+=`💰 PRICING\n`;
   msg+=`━━━━━━━━━━━━━━━━━━━━\n`;
-  if(GST_RATE){ msg+=`Subtotal:     $${subtotal.toFixed(2)}\n`;
+  msg+=`Subtotal:     $${subtotal.toFixed(2)}\n`;
   msg+=`GST (5%):     $${gst.toFixed(2)}\n`;
-  msg+=`━━━━━━━━━━━━━━━━━━━━\n`; }
+  msg+=`━━━━━━━━━━━━━━━━━━━━\n`;
   msg+=`TOTAL:        $${total.toFixed(2)}\n\n`;
 
   msg+=`💳 PAYMENT\n`;
