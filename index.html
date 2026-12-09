@@ -349,7 +349,7 @@ input,select,textarea{max-width:100%;min-width:0;}
     <div id="doc-status" style="font-size:0.85rem;font-weight:600;margin-bottom:10px;"></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn doc-act" style="background:#25D366;color:#fff;" onclick="docSend('wa')">💬 WhatsApp</button>
-      <button class="btn doc-act" style="background:#EA4335;color:#fff;" onclick="docSend('mail')">📧 Email</button>
+      <button class="btn doc-act" style="background:#EA4335;color:#fff;" onclick="docSend('mail')">📧 Envoyer par email (1 clic)</button>
       <button class="btn doc-act" style="background:#5856D6;color:#fff;" onclick="docSend('sms')">📱 SMS</button>
       <button class="btn doc-act" style="background:#e3f2fd;color:var(--blue);" onclick="docDownload()">⬇ Télécharger le PDF</button>
       <button class="btn" id="doc-print" style="background:#0b3c5d;color:#fff;" onclick="docPrint()">🖨 Imprimer</button>
@@ -517,7 +517,7 @@ input,select,textarea{max-width:100%;min-width:0;}
           <label style="display:flex;align-items:center;gap:5px;font-size:0.74rem;background:#fff;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid #e0e0e0;">
             <input type="checkbox" id="j-ao-sheets" onchange="updateJobAddons()"> 🛏️ Sheets +$15/bed</label>
           <label style="display:flex;align-items:center;gap:5px;font-size:0.74rem;background:#fff;padding:6px 8px;border-radius:7px;cursor:pointer;border:1px solid #e0e0e0;">
-            <input type="checkbox" id="j-ao-carpet" onchange="updateJobAddons()"> 🛋️ Carpet +$85/rm</label>
+            <input type="checkbox" id="j-ao-carpet" onchange="updateJobAddons()"> 🛋️ Carpet +$54/rm</label>
         </div>
         <div style="display:flex;gap:6px;margin-top:6px;">
           <div style="flex:1;display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 8px;border-radius:7px;border:1px solid #e0e0e0;">
@@ -547,7 +547,7 @@ input,select,textarea{max-width:100%;min-width:0;}
             </div>
           </div>
           <div style="flex:1;display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 8px;border-radius:7px;border:1px solid #e0e0e0;">
-            <span style="font-size:0.73rem;">🛋️ Carpet rooms +$85</span>
+            <span style="font-size:0.73rem;">🛋️ Carpet rooms +$54</span>
             <div style="display:flex;align-items:center;gap:6px;">
               <button type="button" onclick="changeJobCarpet(-1)" style="width:20px;height:20px;border-radius:50%;border:1px solid #ddd;background:#f5f5f5;cursor:pointer;font-size:0.85rem;">−</button>
               <span id="j-carpet-count" style="font-weight:700;font-size:0.82rem;min-width:16px;text-align:center;">0</span>
@@ -562,54 +562,25 @@ input,select,textarea{max-width:100%;min-width:0;}
 
       <!-- SECTION CARPET DÉDIÉE -->
       <div id="carpet-section" style="display:none;margin-top:10px;border-top:2px solid var(--blue);padding-top:10px;">
-        <div style="font-size:0.8rem;font-weight:700;color:var(--blue);margin-bottom:8px;">🛋️ Carpet Cleaning — Détails</div>
+        <div style="font-size:0.8rem;font-weight:700;color:var(--blue);margin-bottom:8px;">🛋️ Carpet · Mattress · Sofa — Détails</div>
 
-        <!-- Nombre de chambres avec prix automatique -->
-        <div style="background:#e3f2fd;border-radius:10px;padding:10px;margin-bottom:8px;">
-          <div style="font-size:0.72rem;font-weight:700;color:var(--blue);margin-bottom:6px;">🛋️ Bedrooms / Standard rooms</div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" onclick="changeCarpetRooms(-1)" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-size:1rem;font-weight:700;">−</button>
-              <span id="carpet-rooms-count" style="font-weight:800;font-size:1.3rem;min-width:24px;text-align:center;color:var(--blue);">0</span>
-              <button type="button" onclick="changeCarpetRooms(1)" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-size:1rem;font-weight:700;">+</button>
-            </div>
-            <div style="text-align:right;">
-              <div id="carpet-rooms-price" style="font-size:1.2rem;font-weight:800;color:var(--green);">$0</div>
-              <div style="font-size:0.68rem;color:#888;">$85 · $139 · $159 · $199</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Large Living Room -->
-        <div style="background:#fff3e0;border-radius:10px;padding:10px;border:1px solid #ffe0b2;margin-bottom:8px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <div>
-              <div style="font-size:0.78rem;font-weight:700;">🛋️ Large Living Room</div>
-              <div style="font-size:0.68rem;color:#888;">Open concept / +200 sqft → +$99/area</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <button type="button" onclick="changeLivingRoom(-1)" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--orange);background:#fff;color:var(--orange);cursor:pointer;font-size:0.9rem;font-weight:700;">−</button>
-              <span id="living-room-count" style="font-weight:800;font-size:1.1rem;min-width:20px;text-align:center;color:var(--orange);">0</span>
-              <button type="button" onclick="changeLivingRoom(1)" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--orange);background:#fff;color:var(--orange);cursor:pointer;font-size:0.9rem;font-weight:700;">+</button>
-              <span id="living-room-price" style="font-size:0.9rem;font-weight:800;color:var(--orange);min-width:40px;text-align:right;">$0</span>
-            </div>
-          </div>
-        </div>
+        <!-- Lignes dynamiques : chambres, salon, couloir, matelas, canapé (générées par cpRender) -->
+        <div id="cp-rows"></div>
 
         <!-- Escaliers -->
         <div style="background:#fff;border-radius:10px;padding:10px;border:1px solid #e0e0e0;margin-bottom:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <div>
-              <div style="font-size:0.78rem;font-weight:700;">🪜 Escaliers</div>
-              <div style="font-size:0.68rem;color:#888;">≤13 marches +$40 · extra +$4/marche</div>
+              <div style="font-size:0.78rem;font-weight:700;">🪜 Stairs</div>
+              <div style="font-size:0.68rem;color:#888;">≤12 steps +$49 · extra +$4/step</div>
             </div>
             <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;cursor:pointer;">
-              <input type="checkbox" id="j-ao-stairs" onchange="updateCarpetPrice()"> +$40
+              <input type="checkbox" id="j-ao-stairs" onchange="updateCarpetPrice()"> +$49
             </label>
           </div>
           <div id="extra-stairs-row" style="display:none;margin-top:8px;">
             <div style="display:flex;align-items:center;justify-content:space-between;background:#f8f9fa;border-radius:8px;padding:6px 8px;">
-              <span style="font-size:0.73rem;">Marches supplémentaires (+$4/marche)</span>
+              <span style="font-size:0.73rem;">Extra steps (+$4/step)</span>
               <div style="display:flex;align-items:center;gap:6px;">
                 <button type="button" onclick="changeExtraStairs(-1)" style="width:22px;height:22px;border-radius:50%;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:0.85rem;">−</button>
                 <span id="extra-stairs-count" style="font-weight:700;font-size:0.82rem;min-width:20px;text-align:center;">0</span>
@@ -642,6 +613,7 @@ input,select,textarea{max-width:100%;min-width:0;}
           </label>
         </div>
 
+        <div id="cp-warn" style="display:none;font-size:0.74rem;color:var(--orange);font-weight:700;margin-bottom:6px;">⚠️ Saisissez le prix des matelas / canapés ajoutés (champ $ de la ligne).</div>
         <!-- Total carpet -->
         <div style="padding:10px;background:linear-gradient(135deg,var(--green),var(--blue));border-radius:10px;color:#fff;display:flex;justify-content:space-between;align-items:center;">
           <span style="font-size:0.82rem;font-weight:700;">💰 Total Carpet</span>
@@ -757,7 +729,7 @@ input,select,textarea{max-width:100%;min-width:0;}
       </div>
       <!-- Carpet rooms -->
       <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;padding:8px;border-radius:8px;margin-top:6px;border:1px solid #e0e0e0;">
-        <span style="font-size:0.78rem;">🛋️ Carpet rooms (+$85/room)</span>
+        <span style="font-size:0.78rem;">🛋️ Carpet rooms (+$54/room)</span>
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" onclick="changeCarpet(-1)" style="width:24px;height:24px;border-radius:50%;border:1px solid #ddd;background:#f5f5f5;cursor:pointer;font-weight:700;">−</button>
           <span id="carpet-count" style="font-weight:700;min-width:20px;text-align:center;">0</span>
@@ -835,6 +807,8 @@ window.jobDayFilter = 'all';
 window.clientFilter = 'active';
 window.INACTIVE_DAYS = 60;
 
+// Taxe (TPS). 0 = on ne collecte pas encore la taxe. Quand vous serez inscrit : mettre 0.05
+const GST_RATE=0;
 const SHEETS_URL='https://script.google.com/macros/s/AKfycbzWdyU5WQq8oY1UA1wmw0TF4gUpvjRwPQ9Smm8EsoOUpOjff7EGPXwC8BK4OPFMqmaH/exec';
 const EMP_URL = location.origin + location.pathname.replace('index.html','') + 'employee.html';
 const GOOGLE_REVIEW = 'https://g.page/r/CYme-2qu1O2QEBM/review';
@@ -1342,7 +1316,7 @@ function getChecklist(svc){
     'Standard':['Pre-vacuum all rooms','Kitchen — countertops & sink','Kitchen — stovetop exterior','Kitchen — microwave exterior','Kitchen — cabinets exterior','Kitchen — floor swept & mopped','Bathroom(s) — toilet inside + outside','Bathroom(s) — sink & faucet','Bathroom(s) — shower/tub','Bathroom(s) — mirror','Bathroom(s) — floor mopped','Bedrooms — dust all surfaces','Bedrooms — vacuum/mop floor','Living room — dust & vacuum','All trash bins emptied','Shoe covers worn throughout'],
     'Deep':['Pre-vacuum all rooms','Kitchen — inside oven','Kitchen — inside microwave','Kitchen — inside fridge','Kitchen — inside all cabinets','Kitchen — degrease stovetop','Kitchen — range hood','Kitchen — descale sink','Kitchen — wipe walls','Kitchen — mop floor','Bathroom(s) — drill-brush tiles & grout','Bathroom(s) — descale showerhead','Bathroom(s) — scrub toilet under rim','Bathroom(s) — wipe walls','Bathroom(s) — exhaust fan','Bedrooms — dust ceiling fans','Bedrooms — wipe baseboards','Living — clean window sills','Living — move furniture + clean under','Before & after photos taken'],
     'Move In/Out':['BEFORE PHOTOS MANDATORY','Kitchen — inside all cabinets','Kitchen — inside oven','Kitchen — inside microwave','Kitchen — inside fridge','Kitchen — degrease stovetop','Kitchen — wipe walls','Bathroom(s) — drill-scrub tiles','Bathroom(s) — descale faucets','Bathroom(s) — scrub toilet','Bathroom(s) — inside medicine cabinet','Living/Beds — wipe all walls','Living/Beds — interior windows','Living/Beds — inside all closets','Vacuum carpet / mop all floors','Final sweep all rooms','AFTER PHOTOS MANDATORY'],
-    'Carpet':['Setup Mytee Lite 8070','Fill tank + 30ml Jet Stream','Heat 8 min (210°F)','Pre-vacuum with Henry PPR240','Pre-spray Pathfinder (5-10 min)','Bio-Enzymatic if pet odour (15 min)','Extract — slow passes 30cm/s','Final dry pass','Fibre Rinse last pass','Odor Out Lemon (10 min)','Vacuum Odor Out','Grooming rake','Furniture blocks','Before photos','After photos + sent to client','Machine cleaned'],
+    'Carpet':['Setup Mytee Lite 8070','Fill tank + 30ml Jet Stream','Heat 8 min (210°F)','Pre-vacuum with Henry PPR240','Pre-spray Pathfinder (5-10 min)','Bio-Enzymatic if pet odour (15 min)','Extract — slow passes 30cm/s','Final dry pass','Fibre Rinse last pass','Odor Out Lemon (10 min)','Vacuum Odor Out','Grooming rake','Furniture blocks','Before photos','After photos + sent to client','Upholstery (if booked): vacuum surface + seams','Upholstery: pre-spray + spot-treat stains','Upholstery: low-moisture extraction','Mattress: deodorize + let air dry','Machine cleaned'],
     'Airbnb':['Start laundry IMMEDIATELY','Bathroom — scrub toilet','Bathroom — sink & faucet','Bathroom — shower/tub','Bathroom — mirror','Restock TP + towels + soap','Kitchen — wash dishes','Kitchen — wipe counters + stovetop','Kitchen — empty + reline trash','Bedrooms — strip + fresh linens','Bedrooms — dust + vacuum','Living room — dust + vacuum','Disinfect remote controls','Restock amenities','Condition photos to host'],
     'Commercial':['Reception — dust + clean glass','Reception — empty trash','Reception — vacuum/mop','Washrooms — disinfect toilets','Washrooms — sinks + restock','Washrooms — mop','Break room — wipe + mop','Offices — dust + vacuum','All doors locked','Manager sign-off'],
     'Post-Construction':['PPE on (mask + gloves)','BEFORE PHOTOS MANDATORY','Remove debris, stickers, protective films & tape','Dust high to low — ceilings, vents, light fixtures, fans','Windows — glass, tracks & sills (remove paint specks)','Walls + trim — wipe dust & marks (no hard scrubbing on fresh paint)','Doors, frames & baseboards — wipe','Kitchen — cabinets & drawers inside + out (remove dust)','Kitchen — appliances inside + out, remove stickers','Kitchen — countertops & sink polish','Bathrooms — toilets, tubs/showers (remove grout haze + stickers)','Bathrooms — sinks, mirrors, fixtures polish','Closets + shelves — wipe + vacuum','Stairs + railings','Vacuum all floors (HEPA if available)','Mop hard floors — change water often','Entry + garage — sweep','Final walkthrough + AFTER PHOTOS','Report any damage, paint defects or leftovers to manager'],
@@ -1572,6 +1546,12 @@ window.viewJob = function(id){
       </div>
       ${j.jobStartedAt&&!j.jobEndedAt?`<div style="margin-top:6px;font-size:0.72rem;color:var(--blue);text-align:center;">🔴 Live — Cleaner is on site</div>`:''}
     </div>`:''}
+    ${j.timers&&Object.keys(j.timers).length?`<div style="background:#f8f9fa;border-radius:12px;padding:10px 12px;margin:0 0 10px;">
+      <div style="font-size:0.74rem;font-weight:700;margin-bottom:4px;">⏱️ Chrono par cleaner</div>
+      ${Object.keys(j.timers).map(id=>{const t=j.timers[id]||{};const nm=((jobCleaners(j).find(c=>c.id===id))||(window.emps||{})[id]||{}).name||id;const hm=x=>x?new Date(x).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+        const d=(t.startedAt&&t.endedAt)?fmtHM((new Date(t.endedAt)-new Date(t.startedAt))/3600000):'';
+        return `<div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:2px 0;"><span>${nm}</span><span>${hm(t.startedAt)} → ${t.endedAt?hm(t.endedAt)+' · <b>'+d+'</b>':'<b style="color:var(--blue);">🔴 en cours</b>'}</span></div>`;}).join('')}
+    </div>`:''}
 
     ${renderCommStatus(j)}
 
@@ -1642,6 +1622,7 @@ window.createNextJob = async function(jobId,nextDate){
   const j=window.jobs[jobId];if(!j)return;
   const id=uid();
   const newJob={...j,id,date:nextDate,status:'confirmed',createdAt:new Date().toISOString(),checklistDone:[]};
+  ['jobStartedAt','jobEndedAt','completedAt','timers','overtime','payouts','paidAt'].forEach(k=>delete newJob[k]);
   await set(ref(db,'jobs/'+id), newJob);
   closeModal('modal-job-detail');
   notify('✅ Next job created for '+fmtDate(nextDate));
@@ -2596,7 +2577,7 @@ function buildInvoiceDoc(jobId){
   const j=window.jobs[jobId]; if(!j) return null;
   const cl=window.clients[j.clientId]||{};
   const num='CS-'+new Date(j.createdAt||Date.now()).toISOString().slice(0,10).replace(/-/g,'')+'-'+j.id.slice(-4).toUpperCase();
-  const sub=j.price||0, gst=Math.round(sub*0.05*100)/100, tot=Math.round((sub+gst)*100)/100;
+  const sub=j.price||0, gst=Math.round(sub*GST_RATE*100)/100, tot=Math.round((sub+gst)*100)/100;
   const addons=(j.addons||[]).map(a=>`<div class="small">• ${pdfEsc(a)}</div>`).join('');
   const body=`<h1>INVOICE</h1>
   <div class="meta">
@@ -2606,12 +2587,12 @@ function buildInvoiceDoc(jobId){
   <table><thead><tr><th>Description</th><th class="n">Amount</th></tr></thead><tbody>
     <tr><td><b>${pdfEsc(j.service||'Cleaning')}</b>${j.size?' — '+pdfEsc(j.size):''}${j.duration?'<div class="small">Duration: '+pdfEsc(j.duration)+'</div>':''}${addons}</td><td class="n">${money(sub)}</td></tr>
   </tbody></table>
-  <table class="tot"><tr><td>Subtotal</td><td class="n">${money(sub)}</td></tr><tr><td>GST (5%)</td><td class="n">${money(gst)}</td></tr><tr class="g"><td>TOTAL</td><td class="n">${money(tot)}</td></tr></table>
+  <table class="tot">${GST_RATE?'<tr><td>Subtotal</td><td class="n">'+money(sub)+'</td></tr>':''}${GST_RATE?'<tr><td>GST ('+Math.round(GST_RATE*100)+'%)</td><td class="n">'+money(gst)+'</td></tr>':''}<tr class="g"><td>TOTAL</td><td class="n">${money(tot)}</td></tr></table>
   <div class="box"><b>Payment</b><br>Interac e-Transfer: tatianaakouma@gmail.com — reference “${pdfEsc(num)}”<br>Cash accepted · Credit card on request</div>
   <p style="margin-top:22px">Thank you for choosing CleanSwift Edmonton! 💚</p>`;
   const email=cl.email||j.clientEmail||'';
   return {kind:'invoice',jobId,title:'Invoice '+num,file:'CleanSwift-Invoice-'+num+'.pdf',body,phone:j.clientPhone||'',email,subject:'CleanSwift Invoice '+num+' — '+(j.service||'')+' — '+money(tot),
-    text:'Hi '+(j.clientName||'')+', please find attached your CleanSwift invoice '+num+' — total '+money(tot)+' (GST included).\nPay by Interac e-Transfer: tatianaakouma@gmail.com — ref "'+num+'".\nThank you! — CleanSwift Edmonton · +1 368 885 5157 · cleanswifts.com'};
+    text:'Hi '+(j.clientName||'')+', please find attached your CleanSwift invoice '+num+' — total '+money(tot)+(GST_RATE?' (GST included).':'.')+'\nPay by Interac e-Transfer: tatianaakouma@gmail.com — ref "'+num+'".\nThank you! — CleanSwift Edmonton · +1 368 885 5157 · cleanswifts.com'};
 }
 window.printInvoice=function(jobId){const d=buildInvoiceDoc(jobId);if(d)openLetterhead(d.title,d.body);};
 function buildPayslipDoc(ps){
@@ -2688,9 +2669,45 @@ window.docDownload=async function(){
 async function docMarkSent(d){ try{ if(d.kind==='invoice') await update(ref(db,'jobs/'+d.jobId),{sentInvoice:new Date().toISOString()}); }catch(e){} }
 window.docSend=async function(kind){
   const d=window._doc; if(!d) return;
+  if(kind==='mail'&&!d.email){
+    const lbl=d.kind==='invoice'?'du client':'de la personne';
+    const v=(prompt('Aucun courriel enregistré. Courriel '+lbl+' :','')||'').trim();
+    if(!v) return;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ notify('⚠️ Courriel invalide','var(--red)'); return; }
+    d.email=v;
+    try{
+      if(d.kind==='invoice'){ const j=window.jobs[d.jobId]||{}; if(j.clientId) await update(ref(db,'clients/'+j.clientId),{email:v}); await update(ref(db,'jobs/'+d.jobId),{clientEmail:v}); }
+      else if(d.kind==='payslip'&&window._ps&&window._ps.empId) await update(ref(db,'employees/'+window._ps.empId),{email:v});
+    }catch(e){}
+  }
   const blob=await docBlob(d), file=new File([blob],d.file,{type:'application/pdf'});
   const mobile=matchMedia('(pointer:coarse)').matches;
-  if(mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
+  if(kind==='mail'){
+    // Envoi direct en 1 clic (Apps Script) ; si ça échoue → Gmail avec le courriel pré-rempli
+    if(!confirm('Envoyer « '+d.title+' » avec le PDF à '+d.email+' ?')) return;
+    const btns=document.querySelectorAll('#modal-doc .doc-act'); btns.forEach(b=>b.disabled=true);
+    const st=document.getElementById('doc-status'); const prev=st.textContent, prevColor=st.style.color;
+    st.style.color='#888'; st.textContent='⏳ Envoi en cours…';
+    try{
+      const user=firebase.auth().currentUser; if(!user) throw new Error('Non connecté');
+      const idToken=await user.getIdToken();
+      const b64=await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=ko;fr.readAsDataURL(blob);});
+      const r=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'send_doc',idToken,to:d.email,subject:d.subject,text:d.text,filename:d.file,pdfBase64:b64})});
+      const out=await r.json();
+      if(!out||out.result!=='ok') throw new Error((out&&out.error)||'réponse invalide');
+      await docMarkSent(d);
+      notify('✅ Envoyé à '+d.email,'var(--green)');
+      closeModal('modal-doc'); return;
+    }catch(err){
+      st.style.color='var(--red)'; st.textContent='⚠️ Envoi direct impossible ('+(err&&err.message||'erreur')+') — ouverture de Gmail';
+      btns.forEach(b=>b.disabled=false);
+      await window.docDownload();
+      window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email||'')+'&su='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text),'_blank');
+      return;
+    }
+  }
+  // Email : le menu de partage ne peut pas pré-remplir le destinataire → on ouvre Gmail avec le courriel déjà rempli
+  if(kind!=='mail'&&mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
     try{ await navigator.share({files:[file],title:d.title,text:d.text}); await docMarkSent(d); notify('📤 PDF partagé'); return; }
     catch(e){ if(e&&e.name==='AbortError') return; }
   }
@@ -2699,7 +2716,7 @@ window.docSend=async function(kind){
   else if(kind==='sms') sendSMS(d.phone,d.text);
   else window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(d.email||'')+'&su='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.text),'_blank');
   await docMarkSent(d);
-  notify('⬇ PDF téléchargé — joignez-le au message','var(--green)');
+  notify(kind==='mail'?'⬇ PDF téléchargé · Gmail ouvert avec '+d.email+' — joignez le PDF puis Envoyer':'⬇ PDF téléchargé — joignez-le au message','var(--green)');
 };
 
 
@@ -2715,7 +2732,9 @@ function parseDur(d){
   if(!h&&(m=s.match(/^(\d+(?:[.,]\d+)?)$/))) h=parseFloat(m[1].replace(',','.'));
   return h;
 }
-function jobHours(j){
+function jobHours(j,empId){
+  // chrono personnel du cleaner (nouveaux jobs) ; s'il n'a pas de chrono complet -> 0 (pas de dépassement calculé)
+  if(empId&&j.timers){const t=j.timers[empId];if(t&&t.startedAt&&t.endedAt){const ms=new Date(t.endedAt)-new Date(t.startedAt);if(ms>0)return ms/3600000;}return 0;}
   if(j.jobStartedAt&&j.jobEndedAt){const ms=new Date(j.jobEndedAt)-new Date(j.jobStartedAt);if(ms>0)return ms/3600000;}
   return 0;
 }
@@ -2745,7 +2764,7 @@ window.savePayRate=async function(){
 function payrollRows(empId,from,to,rateOverride){
   const rate=rateOverride||parseFloat(document.getElementById('pr-rate').value)||19;
   return jobsForCleaner(empId).filter(j=>j.date&&(!from||j.date>=from)&&(!to||j.date<=to)).sort((a,b)=>a.date.localeCompare(b.date)).map(j=>{
-    const real=jobHours(j);              // temps réel (chrono)
+    const real=jobHours(j,empId);              // temps réel (chrono)
     const sched=parseDur(j.duration);    // heures prévues = heures payées
     const c=(j.cleaners||[]).find(x=>x.id===empId);
     const paidOut=j.payouts&&j.payouts[empId];
@@ -2961,7 +2980,7 @@ function updateAddonTotal(){
     const cb=document.getElementById('ao-'+id);
     if(cb&&cb.checked) total+=parseInt(cb.value)||0;
   });
-  total+=ejWindows*5+ejCarpet*85+ejLaundry*35;
+  total+=ejWindows*5+ejCarpet*54+ejLaundry*35;
   document.getElementById('addon-total').textContent='+$'+total;
   // Update price
   const priceEl=document.getElementById('ej-price');
@@ -3169,16 +3188,64 @@ function getFinalChecklist(){
 }
 
 // ===== CARPET SECTION =====
-let carpetRooms=0, extraStairs=0, petTreatmentType="none", livingRooms=0;
-
+// Tarifs (décembre 2026). Matelas / canapé : mettre le prix dans "unit" (0 = à saisir à la main dans le formulaire).
+let extraStairs=0, petTreatmentType="none";
+const STAIRS_BASE=49, STAIRS_EXTRA=4;
+// anciens tarifs, utilisés seulement pour réafficher d'anciens jobs
 const CARPET_PRICES={0:0,1:85,2:139,3:159,4:199,5:244,6:289};
-const LIVING_ROOM_PRICE=99;
+function getCarpetBasePrice(rooms){ if(rooms<=0)return 0; if(CARPET_PRICES[rooms])return CARPET_PRICES[rooms]; return 199+(rooms-4)*45; }
+const CARPET_ITEMS=[
+  {k:'bed', g:'🛏️ Bedrooms (any size, flat rate)', l:'Bedroom', unit:54, area:true},
+  {k:'lrs', g:'🛋️ Living room', l:'Small (<150 sq ft)', short:'Living room (small)', unit:59, area:true},
+  {k:'lrm', g:'🛋️ Living room', l:'Medium (150–250 sq ft)', short:'Living room (medium)', unit:89, area:true},
+  {k:'lrl', g:'🛋️ Living room', l:'Large (250–350 sq ft)', short:'Living room (large)', unit:135, area:true},
+  {k:'lrx', g:'🛋️ Living room', l:'Extra large (350+ sq ft) — from', short:'Living room (extra large)', unit:157, area:true},
+  {k:'hs',  g:'🚪 Hallway', l:'Short (<50 sq ft)', short:'Hallway (short)', unit:29, area:true},
+  {k:'hm',  g:'🚪 Hallway', l:'Standard (50–100 sq ft)', short:'Hallway (standard)', unit:39, area:true},
+  {k:'hl',  g:'🚪 Hallway', l:'Long (100–150 sq ft)', short:'Hallway (long)', unit:55, area:true},
+  {k:'mtw', g:'🛏️ Mattress cleaning', l:'Twin', short:'Mattress (twin)', unit:0},
+  {k:'mdb', g:'🛏️ Mattress cleaning', l:'Double', short:'Mattress (double)', unit:0},
+  {k:'mqn', g:'🛏️ Mattress cleaning', l:'Queen', short:'Mattress (queen)', unit:0},
+  {k:'mkg', g:'🛏️ Mattress cleaning', l:'King', short:'Mattress (king)', unit:0},
+  {k:'sar', g:'🛋️ Sofa / upholstery', l:'Armchair', short:'Armchair', unit:0},
+  {k:'slv', g:'🛋️ Sofa / upholstery', l:'Loveseat (2-seat)', short:'Loveseat (2-seat)', unit:0},
+  {k:'s3',  g:'🛋️ Sofa / upholstery', l:'Sofa (3-seat)', short:'Sofa (3-seat)', unit:0},
+  {k:'ssc', g:'🛋️ Sofa / upholstery', l:'Sectional / L-shape', short:'Sectional sofa', unit:0}
+];
+let CP_Q={}, CP_P={};
+function cpInit(){ CARPET_ITEMS.forEach(it=>{ CP_Q[it.k]=0; CP_P[it.k]=it.unit; }); }
+cpInit();
+function cpAreas(){ return CARPET_ITEMS.reduce((n,it)=>n+(it.area?(CP_Q[it.k]||0):0),0); }
+function cpMoney(n){ n=Math.round(n*100)/100; return '$'+(n%1?n.toFixed(2):n); }
 
-function getCarpetBasePrice(rooms){
-  if(rooms<=0)return 0;
-  if(CARPET_PRICES[rooms])return CARPET_PRICES[rooms];
-  return 199+(rooms-4)*45;
-}
+window.cpRender=function(){
+  const el=document.getElementById('cp-rows'); if(!el) return;
+  let h='', lastG='';
+  CARPET_ITEMS.forEach(it=>{
+    if(it.g!==lastG){
+      if(lastG) h+='</div>';
+      h+='<div style="background:#e3f2fd;border-radius:10px;padding:8px 10px;margin-bottom:8px;"><div style="font-size:0.72rem;font-weight:700;color:var(--blue);margin-bottom:4px;">'+it.g+'</div>';
+      lastG=it.g;
+    }
+    const q=CP_Q[it.k]||0, u=CP_P[it.k];
+    h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;">'
+      +'<span style="font-size:0.74rem;flex:1;">'+it.l+'</span>'
+      +'<button type="button" onclick="cpChange(\''+it.k+'\',-1)" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-weight:700;">−</button>'
+      +'<span id="cp-n-'+it.k+'" style="font-weight:800;min-width:18px;text-align:center;">'+q+'</span>'
+      +'<button type="button" onclick="cpChange(\''+it.k+'\',1)" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--blue);background:#fff;color:var(--blue);cursor:pointer;font-weight:700;">+</button>'
+      +'<span style="font-size:0.74rem;color:#666;">$</span><input id="cp-p-'+it.k+'" type="number" min="0" step="1" inputmode="decimal" value="'+(u?u:'')+'" placeholder="?" oninput="cpPrice(\''+it.k+'\',this.value)" style="width:58px;padding:3px 4px;border:1px solid #ccc;border-radius:6px;font-size:0.78rem;">'
+      +'<span id="cp-a-'+it.k+'" style="font-size:0.78rem;font-weight:800;color:var(--green);min-width:44px;text-align:right;">'+(q>0?cpMoney(q*(parseFloat(u)||0)):'')+'</span>'
+      +'</div>';
+  });
+  if(lastG) h+='</div>';
+  el.innerHTML=h;
+};
+window.cpChange=function(k,n){
+  CP_Q[k]=Math.max(0,(CP_Q[k]||0)+n);
+  const e=document.getElementById('cp-n-'+k); if(e) e.textContent=CP_Q[k];
+  updateCarpetPrice();
+};
+window.cpPrice=function(k,v){ CP_P[k]=parseFloat(v)||0; updateCarpetPrice(); };
 
 window.setPetTreatment=function(type){
   petTreatmentType=type;
@@ -3191,57 +3258,56 @@ window.setPetTreatment=function(type){
   updateCarpetPrice();
 };
 
-window.changeLivingRoom=function(n){
-  livingRooms=Math.max(0,livingRooms+n);
-  document.getElementById("living-room-count").textContent=livingRooms;
-  document.getElementById("living-room-price").textContent=livingRooms>0?"$"+(livingRooms*LIVING_ROOM_PRICE):"$0";
-  updateCarpetPrice();
-};
-
-window.changeCarpetRooms=function(n){
-  carpetRooms=Math.max(0,carpetRooms+n);
-  document.getElementById("carpet-rooms-count").textContent=carpetRooms;
-  updateCarpetPrice();
-};
-
 window.changeExtraStairs=function(n){
   extraStairs=Math.max(0,extraStairs+n);
   document.getElementById("extra-stairs-count").textContent=extraStairs;
   updateCarpetPrice();
 };
 
+// Toutes les lignes du devis tapis / matelas / canapé : [{label,qty,unit,amount,tbd}]
+function cpLines(){
+  const L=[];
+  CARPET_ITEMS.forEach(it=>{
+    const q=CP_Q[it.k]||0; if(q<=0) return;
+    const u=parseFloat(CP_P[it.k])||0;
+    L.push({k:it.k,label:it.short||it.l,qty:q,unit:u,amount:Math.round(q*u*100)/100,tbd:!u});
+  });
+  const areas=cpAreas();
+  if(document.getElementById("j-ao-stairs")?.checked){
+    L.push({k:'stairs',label:'Stairs (≤12 steps)',qty:1,unit:STAIRS_BASE,amount:STAIRS_BASE});
+    if(extraStairs>0) L.push({k:'xstairs',label:'Extra steps',qty:extraStairs,unit:STAIRS_EXTRA,amount:extraStairs*STAIRS_EXTRA});
+  }
+  if(petTreatmentType==="small"){const n=Math.max(1,areas);L.push({k:'pet',label:'Pet odour treatment',qty:n,unit:30,amount:30*n});}
+  else if(petTreatmentType==="large") L.push({k:'pet',label:'Pet odour treatment (large area)',qty:1,unit:60,amount:60});
+  if(document.getElementById("j-ao-protection")?.checked){const n=Math.max(1,areas);L.push({k:'prot',label:'Carpet protection',qty:n,unit:25,amount:25*n});}
+  return L;
+}
+
 window.updateCarpetPrice=function(){
   const stairsChecked=document.getElementById("j-ao-stairs")?.checked;
-  const protChecked=document.getElementById("j-ao-protection")?.checked;
   const extraRow=document.getElementById("extra-stairs-row");
   if(extraRow)extraRow.style.display=stairsChecked?"block":"none";
   if(!stairsChecked)extraStairs=0;
-  const base=getCarpetBasePrice(carpetRooms);
-  const living=livingRooms*LIVING_ROOM_PRICE;
-  const stairs=stairsChecked?40+(extraStairs*4):0;
-  const pet=petTreatmentType==="small"?30*Math.max(1,carpetRooms+livingRooms):petTreatmentType==="large"?60:0;
-  const prot=protChecked?25*Math.max(1,carpetRooms+livingRooms):0;
-  const total=base+living+stairs+pet+prot;
-  const roomPriceEl=document.getElementById("carpet-rooms-price");
-  if(roomPriceEl)roomPriceEl.textContent="$"+base;
+  const L=cpLines();
+  const total=Math.round(L.reduce((t,l)=>t+l.amount,0)*100)/100;
+  CARPET_ITEMS.forEach(it=>{const e=document.getElementById('cp-a-'+it.k); if(e){const q=CP_Q[it.k]||0; e.textContent=q>0?cpMoney(q*(parseFloat(CP_P[it.k])||0)):'';}});
   const totalEl=document.getElementById("carpet-total-display");
-  if(totalEl)totalEl.textContent="$"+total;
+  if(totalEl)totalEl.textContent=cpMoney(total);
+  const warn=document.getElementById("cp-warn"); if(warn) warn.style.display=L.some(l=>l.tbd)?"block":"none";
   const priceEl=document.getElementById("j-price");
-  if(priceEl&&carpetRooms>0)priceEl.value=total;
+  if(priceEl&&L.length)priceEl.value=total;
 };
 
 function toggleCarpetSection(){
   const svc=document.getElementById("j-svc")?.value;
   const section=document.getElementById("carpet-section");
   if(section)section.style.display=svc==="Carpet"?"block":"none";
-  if(svc==="Carpet")updateCarpetPrice();
+  if(svc==="Carpet"){ if(!document.getElementById('cp-rows')?.children.length) cpRender(); updateCarpetPrice(); }
 }
 
 function resetCarpetSection(){
-  carpetRooms=0;extraStairs=0;petTreatmentType="none";livingRooms=0;
-  const els=["carpet-rooms-count","extra-stairs-count","living-room-count"];
-  els.forEach(id=>{const e=document.getElementById(id);if(e)e.textContent="0";});
-  const lp=document.getElementById("living-room-price");if(lp)lp.textContent="$0";
+  extraStairs=0;petTreatmentType="none";cpInit();cpRender();
+  const e1=document.getElementById("extra-stairs-count");if(e1)e1.textContent="0";
   setPetTreatment("none");
   const cb=document.getElementById("j-ao-stairs");if(cb)cb.checked=false;
   const cb2=document.getElementById("j-ao-protection");if(cb2)cb2.checked=false;
@@ -3252,16 +3318,12 @@ function resetCarpetSection(){
 function getCarpetDetails(){
   const stairsChecked=document.getElementById("j-ao-stairs")?.checked;
   const protChecked=document.getElementById("j-ao-protection")?.checked;
-  const petLabel=petTreatmentType==="small"?"pet treatment (small)":petTreatmentType==="large"?"pet treatment (large area)":"";
-  const parts=[];
-  if(carpetRooms>0) parts.push(carpetRooms+" room"+(carpetRooms>1?"s":""));
-  if(livingRooms>0) parts.push(livingRooms+" large living room"+(livingRooms>1?"s":""));
-  if(stairsChecked) parts.push("stairs"+(extraStairs>0?" +"+extraStairs+" extra":""));
-  if(petLabel) parts.push(petLabel);
-  if(protChecked) parts.push("protection");
+  const lines=cpLines();
+  const parts=lines.filter(l=>!['xstairs'].includes(l.k)).map(l=>(l.qty>1&&!['pet','prot'].includes(l.k)?l.qty+'× ':'')+l.label);
   return{
-    rooms:carpetRooms,
-    livingRooms,
+    version:2,
+    lines:lines.map(l=>({label:l.label,qty:l.qty,unit:l.unit,amount:l.amount})),
+    rooms:CP_Q.bed||0,
     stairs:stairsChecked||false,
     extraStairs:stairsChecked?extraStairs:0,
     petTreatment:petTreatmentType!=="none",
@@ -3287,7 +3349,7 @@ window.updateJobAddons=function(){
     if(cb&&cb.checked)total+=price;
   });
   if(document.getElementById('j-ao-sheets')?.checked)total+=jBeds*15;
-  if(document.getElementById('j-ao-carpet')?.checked)total+=jCarpet2*85;
+  if(document.getElementById('j-ao-carpet')?.checked)total+=jCarpet2*54;
   total+=jWin*5+jLaundry2*35;
   const el=document.getElementById('j-addon-total');
   if(el)el.textContent='+$'+total;
@@ -3391,12 +3453,16 @@ window.sendBookingConfirmation = async function(jobId){
 
   if(isCarpet){
     msg+="━━━━━━━━━━━━━━\n";
-    msg+="🛋️ CARPET DETAILS:\n";
-    if(cd.rooms>0) msg+="• "+cd.rooms+" room"+(cd.rooms>1?"s":"")+"\n";
-    if(cd.livingRooms>0) msg+="• "+cd.livingRooms+" large living room"+(cd.livingRooms>1?"s":"")+" (+$"+(cd.livingRooms*99)+")\n";
-    if(cd.stairs) msg+="• Stairs (≤13 steps)"+(cd.extraStairs>0?" + "+cd.extraStairs+" extra steps":"")+"\n";
-    if(cd.petTreatment) msg+="• 🐾 Pet odour treatment ("+(cd.petType==="small"?"$30/room":"$60/area")+")\n";
-    if(cd.protection) msg+="• 🛡️ Carpet protection\n";
+    msg+="🛋️ CARPET / UPHOLSTERY DETAILS:\n";
+    if(cd.lines&&cd.lines.length){
+      cd.lines.forEach(l=>{ msg+="• "+(l.qty>1?l.qty+"× ":"")+l.label+" — $"+l.amount+"\n"; });
+    } else {
+      if(cd.rooms>0) msg+="• "+cd.rooms+" room"+(cd.rooms>1?"s":"")+"\n";
+      if(cd.livingRooms>0) msg+="• "+cd.livingRooms+" large living room"+(cd.livingRooms>1?"s":"")+" (+$"+(cd.livingRooms*99)+")\n";
+      if(cd.stairs) msg+="• Stairs (≤13 steps)"+(cd.extraStairs>0?" + "+cd.extraStairs+" extra steps":"")+"\n";
+      if(cd.petTreatment) msg+="• 🐾 Pet odour treatment ("+(cd.petType==="small"?"$30/room":"$60/area")+")\n";
+      if(cd.protection) msg+="• 🛡️ Carpet protection\n";
+    }
   }
 
   msg+="━━━━━━━━━━━━━━\n";
@@ -3456,7 +3522,7 @@ window.sendInvoiceByEmail = function(jobId){
 
   const invoiceNum='CS-'+new Date(j.createdAt||Date.now()).toISOString().slice(0,10).replace(/-/g,'')+'-'+j.id.slice(-4).toUpperCase();
   const subtotal=j.price||0;
-  const gst=Math.round(subtotal*0.05*100)/100;
+  const gst=Math.round(subtotal*GST_RATE*100)/100;
   const total=Math.round((subtotal+gst)*100)/100;
   const addons=j.addons||[];
 
@@ -3482,8 +3548,8 @@ window.sendInvoiceByEmail = function(jobId){
   body+=`\n━━━━━━━━━━━━━━━━━━━━\n`;
   body+=`PRICING\n`;
   body+=`━━━━━━━━━━━━━━━━━━━━\n`;
-  body+=`Subtotal:   $${subtotal.toFixed(2)}\n`;
-  body+=`GST (5%):   $${gst.toFixed(2)}\n`;
+  if(GST_RATE) body+=`Subtotal:   $${subtotal.toFixed(2)}\n`;
+  if(GST_RATE) body+=`GST (5%):   $${gst.toFixed(2)}\n`;
   body+=`TOTAL:      $${total.toFixed(2)}\n\n`;
   body+=`━━━━━━━━━━━━━━━━━━━━\n`;
   body+=`PAYMENT\n`;
@@ -3511,10 +3577,10 @@ window.sendInvoiceBySMS = function(jobId){
   const j=window.jobs[jobId];if(!j)return;
   const invoiceNum='CS-'+new Date(j.createdAt||Date.now()).toISOString().slice(0,10).replace(/-/g,'')+'-'+j.id.slice(-4).toUpperCase();
   const subtotal=j.price||0;
-  const gst=Math.round(subtotal*0.05*100)/100;
+  const gst=Math.round(subtotal*GST_RATE*100)/100;
   const total=Math.round((subtotal+gst)*100)/100;
 
-  const msg=`CleanSwift Edmonton — Invoice ${invoiceNum}\n${j.service} — ${fmtDate(j.date)}\nSubtotal: $${subtotal} + GST $${gst} = TOTAL $${total}\n\nPay via Interac:\ntatianaakouma@gmail.com\nRef: "${invoiceNum}"\n\nThank you! cleanswifts.com`;
+  const msg=`CleanSwift Edmonton — Invoice ${invoiceNum}\n${j.service} — ${fmtDate(j.date)}\n${GST_RATE?`Subtotal: $${subtotal} + GST $${gst} = `:''}TOTAL $${total}\n\nPay via Interac:\ntatianaakouma@gmail.com\nRef: "${invoiceNum}"\n\nThank you! cleanswifts.com`;
 
   sendSMS(j.clientPhone,msg);
   notify('📱 SMS Invoice envoyé!');
@@ -3527,7 +3593,7 @@ window.sendInvoiceToClient = async function(jobId){
 
   // Calcul GST
   const subtotal=j.price||0;
-  const gst=Math.round(subtotal*0.05*100)/100;
+  const gst=Math.round(subtotal*GST_RATE*100)/100;
   const total=Math.round((subtotal+gst)*100)/100;
 
   // Add-ons liste
@@ -3555,10 +3621,14 @@ window.sendInvoiceToClient = async function(jobId){
   // Détails carpet
   if(j.service==='Carpet'&&j.carpetDetails){
     const cd=j.carpetDetails;
-    if(cd.rooms) msg+=`  • ${cd.rooms} room${cd.rooms>1?'s':''} — $${getCarpetBasePrice?getCarpetBasePrice(cd.rooms):''}\n`;
-    if(cd.stairs) msg+=`  • Stairs (≤13 steps) — $40${cd.extraStairs>0?' + '+cd.extraStairs+' extra steps ($'+(cd.extraStairs*4)+')':''}\n`;
-    if(cd.petTreatment) msg+=`  • 🐾 Pet odour treatment\n`;
-    if(cd.protection) msg+=`  • 🛡️ Carpet protection\n`;
+    if(cd.lines&&cd.lines.length){
+      cd.lines.forEach(l=>{ msg+=`  • ${l.qty>1?l.qty+'× ':''}${l.label} — $${l.amount}\n`; });
+    } else {
+      if(cd.rooms) msg+=`  • ${cd.rooms} room${cd.rooms>1?'s':''} — $${getCarpetBasePrice?getCarpetBasePrice(cd.rooms):''}\n`;
+      if(cd.stairs) msg+=`  • Stairs (≤13 steps) — $40${cd.extraStairs>0?' + '+cd.extraStairs+' extra steps ($'+(cd.extraStairs*4)+')':''}\n`;
+      if(cd.petTreatment) msg+=`  • 🐾 Pet odour treatment\n`;
+      if(cd.protection) msg+=`  • 🛡️ Carpet protection\n`;
+    }
   }
 
   if(addons.length>0){
@@ -3569,9 +3639,9 @@ window.sendInvoiceToClient = async function(jobId){
   msg+=`\n━━━━━━━━━━━━━━━━━━━━\n`;
   msg+=`💰 PRICING\n`;
   msg+=`━━━━━━━━━━━━━━━━━━━━\n`;
-  msg+=`Subtotal:     $${subtotal.toFixed(2)}\n`;
+  if(GST_RATE){ msg+=`Subtotal:     $${subtotal.toFixed(2)}\n`;
   msg+=`GST (5%):     $${gst.toFixed(2)}\n`;
-  msg+=`━━━━━━━━━━━━━━━━━━━━\n`;
+  msg+=`━━━━━━━━━━━━━━━━━━━━\n`; }
   msg+=`TOTAL:        $${total.toFixed(2)}\n\n`;
 
   msg+=`💳 PAYMENT\n`;
