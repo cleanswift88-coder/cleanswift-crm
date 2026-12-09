@@ -271,6 +271,15 @@ function getMyJobs(){
 // ===== TIMER =====
 let timerInterval = null;
 
+// Chrono PERSONNEL : chaque cleaner a le sien (jobs/<id>/timers/<empId>). Anciens jobs : chrono commun.
+function myTimer(j){
+  if(!j) return {start:null,end:null};
+  const t=j.timers&&j.timers[empId];
+  if(t) return {start:t.startedAt||null,end:t.endedAt||null};
+  if(j.timers) return {start:null,end:null};            // d'autres ont démarré, pas moi
+  return {start:j.jobStartedAt||null,end:j.jobEndedAt||null};  // ancien job (chrono commun)
+}
+
 function calcRealDuration(start, end){
   const ms = new Date(end) - new Date(start);
   const h = Math.floor(ms/3600000);
@@ -321,10 +330,11 @@ function startLiveTimer(startedAt, jobId){
 
 function otCardHtml(j,jobId){
   
-      if(!(j.jobStartedAt&&j.jobEndedAt)) return '';
+      const mt=myTimer(j);
+      if(!(mt.start&&mt.end)) return '';
       const allotMin=parseDurH(j.duration)*60;
       if(!allotMin) return '';
-      const actualMin=(new Date(j.jobEndedAt)-new Date(j.jobStartedAt))/60000;
+      const actualMin=(new Date(mt.end)-new Date(mt.start))/60000;
       const over=Math.round(actualMin-allotMin);
       if(over<5) return '';
       const ot=(j.overtime||{})[empId];
@@ -353,7 +363,8 @@ window.sendOvertime = async function(jobId, over){
 
 window.startJobTimer = async function(jobId){
   const startedAt = new Date().toISOString();
-  await db.ref('jobs/'+jobId).update({jobStartedAt: startedAt});
+  await db.ref('jobs/'+jobId+'/timers/'+empId).update({startedAt: startedAt});
+  if(!(allJobs[jobId]||{}).jobStartedAt) await db.ref('jobs/'+jobId).update({jobStartedAt: startedAt});   // 1er départ = début du job (vue admin)
   notify('⏱️ Job timer started!');
   try{ var j0=allJobs[jobId]||{}; sendPushToAdmins('▶️ Job commencé',(GNAME||'Cleaner')+' a commencé '+(j0.clientName||'un job')); }catch(e){}
   renderDetail(jobId);
@@ -505,8 +516,9 @@ function openDetail(jobId){
   document.body.style.overflow = 'hidden';
   // Démarrer timer si job en cours
   const j = allJobs[jobId];
-  if(j && j.jobStartedAt && j.status !== 'done' && j.status !== 'paid'){
-    setTimeout(()=>startLiveTimer(j.jobStartedAt, jobId), 200);
+  const mt0 = myTimer(j);
+  if(j && mt0.start && !mt0.end && j.status !== 'done' && j.status !== 'paid'){
+    setTimeout(()=>startLiveTimer(mt0.start, jobId), 200);
   }
 }
 
@@ -526,6 +538,7 @@ function renderDetail(jobId){
   const allDone = tot > 0 && done.length >= tot;
   const isDone = j.status === 'done' || j.status === 'paid';
   const myPay = getPay(j);
+  const mt = myTimer(j);
   const teammates = j.cleaners && j.cleaners.length > 1 ? j.cleaners.filter(c => c && c.id !== empId) : [];
 
   document.getElementById('dp-title').textContent = j.service + (j.size ? ' — ' + j.size : '');
@@ -534,29 +547,30 @@ function renderDetail(jobId){
   document.getElementById('dp-body').innerHTML = `
     ${isDone ? `<div class="done-banner"><div style="font-size:1.1rem;font-weight:800;">🎉 Job Completed!</div><div style="font-size:0.8rem;opacity:0.9;margin-top:4px;">Great work! Ask client for a Google Review ⭐</div></div>` : ''}
 
+    ${(!isDone && mt.end) ? `<div style="background:#e8f5e9;border:2px solid var(--green);border-radius:14px;padding:12px;margin-bottom:14px;text-align:center;"><div style="font-weight:800;color:var(--green);">✅ Ton chrono est arrêté</div><div style="font-size:0.75rem;color:#555;margin-top:4px;">${teammates.length?'En attendant que '+teammates.map(c=>c.name).join(', ')+' termine.':''} Le job sera terminé quand tout le monde aura fini.</div></div>` : ''}
     <!-- TIMER SECTION -->
-    ${!isDone ? `
-    <div id="timer-card" style="background:${j.jobStartedAt?'linear-gradient(135deg,var(--green),#00843C)':'linear-gradient(135deg,var(--blue),#0056a3)'};border-radius:16px;padding:16px;margin-bottom:14px;text-align:center;color:#fff;">
-      ${!j.jobStartedAt ? `
+    ${(!isDone && !mt.end) ? `
+    <div id="timer-card" style="background:${mt.start?'linear-gradient(135deg,var(--green),#00843C)':'linear-gradient(135deg,var(--blue),#0056a3)'};border-radius:16px;padding:16px;margin-bottom:14px;text-align:center;color:#fff;">
+      ${!mt.start ? `
         <div style="font-size:0.85rem;opacity:0.9;margin-bottom:8px;">Ready to start?</div>
         <button onclick="startJobTimer('${jobId}')" style="background:#fff;color:var(--blue);border:none;border-radius:12px;padding:12px 28px;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 15px rgba(0,0,0,0.2);">▶️ START JOB</button>
         <div style="font-size:0.72rem;opacity:0.8;margin-top:8px;">Press when you arrive at the property</div>
       ` : `
         <div id="timer-label" style="font-size:0.78rem;opacity:0.9;margin-bottom:4px;">⏱️ Job in progress</div>
         <div id="live-timer" style="font-size:2.5rem;font-weight:800;letter-spacing:2px;font-family:monospace;">00:00:00</div>
-        <div style="font-size:0.72rem;opacity:0.85;margin-top:4px;">Started at ${new Date(j.jobStartedAt).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false})}</div>
+        <div style="font-size:0.72rem;opacity:0.85;margin-top:4px;">Started at ${new Date(mt.start).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false})}</div>
         ${j.duration?`<div style="margin-top:8px;background:rgba(255,255,255,0.2);border-radius:8px;padding:6px;font-size:0.75rem;">Temps alloué: ${j.duration}</div>`:''}
         <div id="ot-msg" style="display:none;margin-top:8px;background:rgba(0,0,0,0.25);border-radius:8px;padding:8px;font-size:0.76rem;text-align:left;"></div>
       `}
     </div>` : `
     <!-- Job terminé — afficher durée réelle -->
-    ${j.jobStartedAt&&j.jobEndedAt?`
+    ${mt.start&&mt.end?`
     <div style="background:#e8f5e9;border-radius:14px;padding:14px;margin-bottom:14px;text-align:center;">
       <div style="font-size:0.8rem;color:var(--green);font-weight:700;margin-bottom:6px;">⏱️ Time Summary</div>
       <div style="display:flex;justify-content:space-around;">
-        <div><div style="font-size:0.68rem;color:#888;">Started</div><div style="font-weight:700;">${new Date(j.jobStartedAt).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false})}</div></div>
-        <div><div style="font-size:0.68rem;color:#888;">Finished</div><div style="font-weight:700;">${new Date(j.jobEndedAt).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false})}</div></div>
-        <div><div style="font-size:0.68rem;color:#888;">Total</div><div style="font-weight:700;color:var(--green);">${calcRealDuration(j.jobStartedAt,j.jobEndedAt)}</div></div>
+        <div><div style="font-size:0.68rem;color:#888;">Started</div><div style="font-weight:700;">${new Date(mt.start).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false})}</div></div>
+        <div><div style="font-size:0.68rem;color:#888;">Finished</div><div style="font-weight:700;">${new Date(mt.end).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false})}</div></div>
+        <div><div style="font-size:0.68rem;color:#888;">Total</div><div style="font-weight:700;color:var(--green);">${calcRealDuration(mt.start,mt.end)}</div></div>
       </div>
     </div>`:''}
     ${(()=>{ try{ return otCardHtml(j,jobId); }catch(e){ return ''; } })()}
@@ -629,9 +643,9 @@ function renderDetail(jobId){
           <div class="task-text">${task}</div>
         </div>`;
       }).join('')}
-      <button class="btn-complete ${allDone?'ready':'not-ready'}" onclick="completeJob('${jobId}')" ${allDone?'':'disabled'}>
+      ${mt.end ? `<button class="btn-complete not-ready" disabled>✅ Ton chrono est arrêté</button>` : `<button class="btn-complete ${allDone?'ready':'not-ready'}" onclick="completeJob('${jobId}')" ${allDone?'':'disabled'}>
         ${allDone ? '🎉 Mark as Complete!' : '⬜ ' + done.length + '/' + tot + ' — complete all tasks first'}
-      </button>
+      </button>`}
     </div>` : `
     <div style="background:#fff;border-radius:14px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
       <div style="font-size:0.88rem;font-weight:700;margin-bottom:8px;">⭐ Ask for a Google Review!</div>
@@ -655,12 +669,28 @@ function completeJob(jobId){
   if(!j) return;
   if((j.checklistDone||[]).length < (j.checklist||[]).length){ notify('Complete all tasks first!', 'var(--red)'); return; }
   const endedAt = new Date().toISOString();
+  const mt = myTimer(j);
+  const mine = {endedAt: endedAt};
+  if(!mt.start) mine.startedAt = j.jobStartedAt || endedAt;      // n'avait pas appuyé sur START
+  db.ref('jobs/'+jobId+'/timers/'+empId).update(mine);
+  // état des chronos après mon arrêt
+  const timers = JSON.parse(JSON.stringify(j.timers||{}));
+  timers[empId] = Object.assign({}, timers[empId]||{}, mine);
+  const ids = (j.cleaners&&j.cleaners.length ? j.cleaners.map(c=>c&&c.id) : [j.empId]).filter(Boolean);
+  const stillWorking = ids.some(id => id!==empId && timers[id] && timers[id].startedAt && !timers[id].endedAt);
+  clearInterval(timerInterval);
+  if(stillWorking){
+    notify('✅ Ton chrono est arrêté — en attente de ton/ta collègue');
+    try{ sendPushToAdmins('✅ Partie terminée',(GNAME||'Cleaner')+' a terminé sa partie chez '+(j.clientName||'un job')+' (collègue encore en cours)'); }catch(e){}
+    return;
+  }
+  const ends = Object.keys(timers).map(k=>timers[k].endedAt).filter(Boolean).sort();
+  const last = ends[ends.length-1] || endedAt;
   db.ref('jobs/'+jobId).update({
     status:'done',
-    completedAt: endedAt,
-    jobEndedAt: endedAt
+    completedAt: last,
+    jobEndedAt: last
   });
-  clearInterval(timerInterval);
   notify('🎉 Job complete! Manager notified!');
   try{ sendPushToAdmins('✅ Job terminé',(GNAME||'Cleaner')+' a terminé '+(j.clientName||'un job')+(j.date?' · '+j.date:'')); }catch(e){}
 }
