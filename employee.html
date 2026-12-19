@@ -127,10 +127,12 @@ input,select,textarea{max-width:100%;min-width:0;}
   <button class="nav-btn" onclick="goTo('jobs')">📋 My Jobs</button>
   <button class="nav-btn" onclick="goTo('reviews')">⭐ Reviews</button>
   <button class="nav-btn" onclick="goTo('history')">💰 History</button>
+  <button class="nav-btn" onclick="openCarpetGuide()">📘 Guide</button>
 </nav>
 
 <!-- DASHBOARD -->
 <div class="page active" id="pg-dashboard">
+  <div class="avail-box"></div>
   <div class="stats-grid">
     <div class="stat-card g"><div class="stat-v" id="s-done">0</div><div class="stat-l">✅ Jobs Done</div></div>
     <div class="stat-card o"><div class="stat-v" id="s-earned">$0</div><div class="stat-l">💰 Earned</div></div>
@@ -144,6 +146,7 @@ input,select,textarea{max-width:100%;min-width:0;}
 
 <!-- JOBS -->
 <div class="page" id="pg-jobs">
+  <div class="avail-box"></div>
   <div class="filter-bar">
     <button class="fbtn active" onclick="filterJobs('all',this)">All</button>
     <button class="fbtn" onclick="filterJobs('today',this)">🔔 Today</button>
@@ -261,6 +264,7 @@ function durToH(dur){
   return m[dur] || 2;
 }
 let EMP_RATE = HOURLY;
+let EMP_NAME = '';
 function otExtraH(j){ const o=(j.overtime||{})[empId]; return (o&&o.status==='approved')?(o.approvedMin||0)/60:0; }
 function getPay(j){
   const po=j.payouts&&j.payouts[empId]; if(po&&po.amount!=null&&!isNaN(parseFloat(po.amount))) return Math.round(parseFloat(po.amount)*100)/100;
@@ -404,6 +408,7 @@ db.ref('employees/' + empId).on('value', snap => {
   try{ if(typeof renderAll==='function' && Object.keys(allJobs||{}).length) renderAll(); }catch(e){}
   document.getElementById('emp-greeting').textContent = 'Hi ' + (emp.name || 'Cleaner') + ' 👋';
   GNAME = (emp.name || '').split(' ')[0];
+  EMP_NAME = emp.name || '';
   if(emp.name && emp.welcomed === false && !GWELCOME && document.getElementById('guide-bg').style.display !== 'flex') openGuide(true);
 });
 
@@ -471,6 +476,7 @@ function renderAll(){
 
   // Jobs list
   renderJobsList();
+  try{ renderAvailable(); }catch(e){ console.error('avail',e); }
 
   // Review select
   const sel = document.getElementById('rev-job');
@@ -571,6 +577,8 @@ function renderDetail(jobId){
   document.getElementById('dp-sub').textContent = '📅 ' + fmtDate(j.date) + (j.time ? ' · ⏰ ' + j.time : '');
 
   document.getElementById('dp-body').innerHTML = `
+    ${withdrawBlock(j,mt)}
+    ${j.service==='Carpet' ? `<button onclick="openCarpetGuide()" style="width:100%;margin-bottom:12px;background:linear-gradient(135deg,#00643C,#0078C8);color:#fff;border:none;border-radius:14px;padding:13px;font-size:.9rem;font-weight:800;cursor:pointer;">📘 Guide tapis — procédure, produits, ventilateur</button>` : ''}
     ${isDone ? `<div class="done-banner"><div style="font-size:1.1rem;font-weight:800;">🎉 Job Completed!</div><div style="font-size:0.8rem;opacity:0.9;margin-top:4px;">Great work! Ask client for a Google Review ⭐</div></div>` : ''}
 
     ${(!isDone && mt.end) ? `<div style="background:#e8f5e9;border:2px solid var(--green);border-radius:14px;padding:12px;margin-bottom:14px;text-align:center;"><div style="font-weight:800;color:var(--green);">✅ Ton chrono est arrêté</div><div style="font-size:0.75rem;color:#555;margin-top:4px;">${teammates.length?'En attendant que '+teammates.map(c=>c.name).join(', ')+' termine.':''} Le job sera terminé quand tout le monde aura fini.</div></div>` : ''}
@@ -935,6 +943,160 @@ function registerPush(){
     }).catch(function(e){console.error('push register',e);return null;});
   }catch(e){return Promise.resolve(null);}
 }
+
+// ===== JOBS DISPONIBLES (offre à tous les cleaners — premier arrivé, premier servi) =====
+function offerSlotsLeft(j){ const o=j&&j.offer; if(!o) return 0; return Math.max(0,(parseInt(o.total)||0)-((j.cleaners||[]).length)); }
+function jobStartMs(j){ return new Date((j.date||'')+'T'+(j.time||'09:00')+':00').getTime(); }
+function getAvailableJobs(){
+  const t=today();
+  return Object.values(allJobs).filter(j=>j && j.offer && offerSlotsLeft(j)>0 && !['done','paid','cancelled'].includes(j.status) && (j.date||'')>=t
+      && !(j.cleaners||[]).some(c=>c&&c.id===empId) && !(j.offer.declined&&j.offer.declined[empId]))
+    .sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')));
+}
+function hLabel(h){ return (Math.round(h*10)/10).toString().replace('.',',')+' h'; }
+function offerPay(j){ return Math.round(durToH(j.duration)*EMP_RATE*100)/100; }
+function offerCardHtml(j,popup){
+  const n=offerSlotsLeft(j);
+  return `<div style="background:#fff;border-radius:${popup?'20px':'12px'};padding:${popup?'20px':'12px'};${popup?'':'margin-bottom:8px;box-shadow:0 1px 4px rgba(0,0,0,.08);'}">
+    <div style="font-size:.7rem;font-weight:800;color:#e65100;letter-spacing:.4px;margin-bottom:4px;">🆕 JOB DISPONIBLE</div>
+    <div style="font-weight:800;font-size:${popup?'1.15rem':'.95rem'};margin-bottom:8px;">${j.service||'Job'}${(j.size&&!String(j.size).toLowerCase().includes(String(j.service||'').toLowerCase()))?' — '+j.size:''}</div>
+    <div style="background:#f5f9f7;border-radius:12px;padding:10px 12px;font-size:.84rem;line-height:1.9;margin-bottom:10px;">
+      <div>🧽 <b>Type :</b> ${j.service||'—'}</div>
+      <div>📅 <b>Date :</b> ${fmtDateLong(j.date)}</div>
+      <div>⏰ <b>Heure :</b> ${j.time||'à confirmer'}</div>
+      <div>⏱️ <b>Temps prévu :</b> ${hLabel(durToH(j.duration))}</div>
+      <div>💰 <b>Paie prévue :</b> <span style="color:var(--green);font-weight:800;">$${offerPay(j).toFixed(2)}</span></div>
+      <div>👥 <b>Places restantes :</b> ${n}</div>
+    </div>
+    <div style="font-size:.72rem;color:#999;margin-bottom:10px;">📍 L'adresse s'affiche après acceptation</div>
+    <div style="display:flex;gap:8px;"><button id="acc-${j.id}${popup?'-p':''}" onclick="acceptOffer('${j.id}')" style="flex:2;background:var(--green);color:#fff;border:none;border-radius:12px;padding:14px;font-size:.95rem;font-weight:800;cursor:pointer;">✅ Accepter</button><button onclick="declineOffer('${j.id}')" style="flex:1;background:#f0f0f0;color:#666;border:none;border-radius:12px;padding:14px;font-size:.8rem;font-weight:700;cursor:pointer;">Pas dispo</button></div>
+  </div>`;
+}
+let OFFER_LINK_DONE=false;
+function checkOfferLink(){
+  if(OFFER_LINK_DONE||PREVIEW) return;
+  let id=null; try{ id=new URLSearchParams(location.search).get('offer'); }catch(e){}
+  if(!id) { OFFER_LINK_DONE=true; return; }
+  if(!Object.keys(allJobs).length) return;          // pas encore chargé : on réessaie au prochain rendu
+  OFFER_LINK_DONE=true;
+  try{ history.replaceState(null,'',location.pathname+(location.search.replace(/[?&]offer=[^&]*/,'').replace(/^&/,'?')||'')); }catch(e){}
+  const j=allJobs[id];
+  if(!j){ offerMsg('🤷','Job introuvable','Ce job n\'existe plus.'); return; }
+  if((j.cleaners||[]).some(c=>c&&c.id===empId)){ offerMsg('👍','Déjà à ton nom','Tu as déjà accepté ce job. Tu le trouves dans « My Jobs ».'); return; }
+  if(offerSlotsLeft(j)<=0||!j.offer){ tooLate(); return; }
+  offerPopup(j);
+}
+function offerPopup(j){
+  let o=document.getElementById('offer-pop'); if(o) o.remove();
+  o=document.createElement('div'); o.id='offer-pop';
+  o.style.cssText='position:fixed;inset:0;z-index:10015;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;';
+  o.innerHTML='<div style="width:100%;max-width:380px;">'+offerCardHtml(j,true)+'<button onclick="document.getElementById(\'offer-pop\').remove()" style="width:100%;margin-top:10px;background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:12px;padding:11px;font-weight:700;cursor:pointer;">Plus tard</button></div>';
+  document.body.appendChild(o);
+}
+function tooLate(){
+  offerMsg('😔','Désolé, trop tard !','Un de tes collègues a déjà accepté ce job. Merci d\'avoir répondu si vite 🙏<br><br>Rendez-vous au prochain job disponible — on te prévient dès qu\'il y en a un 💪');
+}
+function renderAvailable(){
+  const list=getAvailableJobs();
+  const html=list.length?`<div style="background:linear-gradient(135deg,#fff8e1,#fff3e0);border:2px solid #ffb300;border-radius:16px;padding:12px;margin-bottom:14px;">
+    <div style="font-weight:800;color:#e65100;font-size:.92rem;margin-bottom:8px;">🆕 Jobs disponibles (${list.length})</div>
+    <div style="font-size:.72rem;color:#8d6e00;margin-bottom:8px;">Premier arrivé, premier servi — accepte vite si tu es libre !</div>
+    ${list.map(j=>offerCardHtml(j,false)).join('')}
+  </div>`:'';
+  document.querySelectorAll('.avail-box').forEach(el=>{ el.innerHTML=html; });
+  checkOfferLink();
+}
+function offerMsg(emoji,title,text){
+  let o=document.getElementById('offer-msg'); if(o) o.remove();
+  o=document.createElement('div'); o.id='offer-msg';
+  o.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:24px;';
+  o.innerHTML=`<div style="background:#fff;border-radius:20px;padding:26px 22px;max-width:340px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.3);"><div style="font-size:3rem;">${emoji}</div><div style="font-size:1.1rem;font-weight:800;margin:8px 0;color:#1a2e2a;">${title}</div><div style="font-size:.86rem;color:#666;line-height:1.5;margin-bottom:16px;">${text}</div><button onclick="document.getElementById('offer-msg').remove()" style="background:var(--blue);color:#fff;border:none;border-radius:12px;padding:12px 30px;font-weight:800;font-size:.92rem;cursor:pointer;">OK</button></div>`;
+  document.body.appendChild(o);
+}
+function pushToCleaners(excludeIds,title,body,jobId){
+  if(PREVIEW) return;
+  db.ref('push_tokens/emp').once('value').then(function(sn){
+    var v=sn.val()||{},out=[];
+    Object.keys(v).forEach(function(id){ if(excludeIds.indexOf(id)>=0) return; Object.values(v[id]||{}).forEach(function(t){ if(typeof t==='string'&&out.indexOf(t)<0) out.push(t); }); });
+    if(!out.length) return;
+    fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'push',tokens:out,title:title,body:body,url:jobId?('./?offer='+jobId):'./'})}).catch(function(){});
+  }).catch(function(){});
+}
+function toMin(t){ const p=(t||'09:00').split(':'); return (parseInt(p[0])||0)*60+(parseInt(p[1])||0); }
+function acceptOffer(jobId){
+  { const pp=document.getElementById('offer-pop'); if(pp) pp.remove(); }
+  if(PREVIEW){ offerMsg('👀','Mode aperçu','On ne peut pas accepter en aperçu.'); return; }
+  const j=allJobs[jobId]; if(!j) return;
+  // chevauchement avec un de mes jobs
+  const s1=toMin(j.time), e1=s1+durToH(j.duration)*60;
+  const clash=getMyJobs().find(x=>x.id!==jobId&&x.date===j.date&&!['done','paid','cancelled'].includes(x.status)&&(s1<toMin(x.time)+durToH(x.duration)*60)&&(e1>toMin(x.time)));
+  if(clash && !confirm('Tu as déjà un job ce jour-là à '+(clash.time||'?')+' ('+(clash.service||'')+'). Accepter quand même ?')) return;
+  const btn=document.getElementById('acc-'+jobId); if(btn){ btn.disabled=true; btn.textContent='⏳ …'; }
+  db.ref('jobs/'+jobId).transaction(function(cur){
+    if(cur===null) return cur;                       // pas encore chargé : Firebase relance avec la vraie valeur
+    const o=cur.offer; if(!o) return;                // plus d'offre → abandon
+    const cl=Array.isArray(cur.cleaners)?cur.cleaners.slice():(cur.cleaners?Object.values(cur.cleaners):[]);
+    if(cl.some(c=>c&&c.id===empId)) return;          // déjà dedans
+    if(cl.length>=(parseInt(o.total)||0)) return;    // complet : un collègue a été plus rapide
+    cl.push({id:empId,name:EMP_NAME||'Cleaner',pay:0});
+    cur.cleaners=cl; cur.empId=cl[0].id; cur.empName=cl.map(function(c){return c.name;}).join(', ');
+    return cur;
+  },function(err,committed,snap){
+    const v=snap&&snap.val();
+    if(err){ offerMsg('📶','Connexion perdue','Vérifie ta connexion puis réessaie.'); renderAvailable(); return; }
+    if(committed&&v){
+      const got=(v.cleaners||[]).length, tot=(v.offer&&parseInt(v.offer.total))||got;
+      offerMsg('🎉','C\'est à toi !','Le job est à ton nom : '+(v.service||'')+' — '+fmtDate(v.date)+(v.time?' à '+v.time:'')+'. Tu le trouves dans « My Jobs ».');
+      sendPushToAdmins('✅ '+(EMP_NAME||'Un cleaner')+' a accepté',(v.clientName||'')+' · '+fmtDate(v.date)+(v.time?' à '+v.time:'')+' — '+got+'/'+tot+(got>=tot?' 🎉 complet':''));
+    } else if(v && (v.cleaners||[]).some(function(c){return c&&c.id===empId;})){
+      offerMsg('👍','Déjà accepté','Ce job est déjà à ton nom.');
+    } else if(v){
+      tooLate();
+    } else {
+      offerMsg('🤷','Job introuvable','Ce job n\'existe plus.');
+    }
+    renderAll();
+  },false);
+}
+function declineOffer(jobId){
+  { const pp=document.getElementById('offer-pop'); if(pp) pp.remove(); }
+  if(PREVIEW) return;
+  db.ref('jobs/'+jobId+'/offer/declined/'+empId).set(true).then(function(){ notify('👌 Noté — ce job ne te sera plus proposé','var(--blue)'); });
+}
+// ----- Se retirer (jusqu'à 24 h avant) -----
+function withdrawBlock(j,mt){
+  try{
+    if(!j||!j.offer||!(j.cleaners||[]).some(function(c){return c&&c.id===empId;})) return '';
+    if(j.status==='done'||j.status==='paid'||(mt&&mt.start)) return '';
+    const hrs=(jobStartMs(j)-Date.now())/3600000;
+    if(hrs>=24) return `<button onclick="withdrawOffer('${j.id}')" style="width:100%;margin-bottom:12px;background:#fff;color:#c0392b;border:2px solid #c0392b;border-radius:14px;padding:11px;font-size:.84rem;font-weight:800;cursor:pointer;">↩️ Me retirer de ce job</button>`;
+    return `<div style="margin-bottom:12px;background:#f5f5f5;border-radius:12px;padding:10px;font-size:.76rem;color:#777;text-align:center;">Moins de 24 h avant le job : pour te retirer, contacte l'administrateur.</div>`;
+  }catch(e){ return ''; }
+}
+function withdrawOffer(jobId){
+  if(PREVIEW) return;
+  const j=allJobs[jobId]; if(!j) return;
+  if((jobStartMs(j)-Date.now())/3600000<24){ offerMsg('⏰','Trop tard','Moins de 24 h avant le job : contacte l\'administrateur.'); return; }
+  if(!confirm('Te retirer de ce job ? La place sera remise à disposition des autres cleaners.')) return;
+  db.ref('jobs/'+jobId).transaction(function(cur){
+    if(cur===null) return cur;
+    if(!cur.offer) return;
+    const cl=(Array.isArray(cur.cleaners)?cur.cleaners:Object.values(cur.cleaners||{})).filter(function(c){return c&&c.id!==empId;});
+    if(cur.timers&&cur.timers[empId]&&cur.timers[empId].startedAt) return;   // déjà commencé
+    cur.cleaners=cl; cur.empId=cl.length?cl[0].id:''; cur.empName=cl.length?cl.map(function(c){return c.name;}).join(', '):'Unassigned';
+    cur.offer.declined=cur.offer.declined||{}; cur.offer.declined[empId]=true;
+    return cur;
+  },function(err,committed,snap){
+    const v=snap&&snap.val();
+    if(err||!committed){ offerMsg('⚠️','Impossible','Retrait impossible pour le moment. Contacte l\'administrateur.'); return; }
+    closeDetail();
+    offerMsg('👌','C\'est noté','Tu n\'es plus sur ce job. La place est de nouveau proposée aux autres cleaners.');
+    sendPushToAdmins('↩️ '+(EMP_NAME||'Un cleaner')+' s\'est retiré',(v.clientName||'')+' · '+fmtDate(v.date)+(v.time?' à '+v.time:'')+' — place libérée');
+    pushToCleaners([empId].concat((v.cleaners||[]).map(function(c){return c.id;})),'🔓 Une place s\'est libérée',(v.service||'')+' · '+fmtDate(v.date)+(v.time?' à '+v.time:'')+' · '+hLabel(durToH(v.duration))+' · 💰 ~$'+offerPay(v).toFixed(2),jobId);
+    renderAll();
+  },false);
+}
+
 function sendPushToAdmins(title,body){
   if(PREVIEW) return;
   var groups=['owner','admin','mgr'], out=[];
@@ -948,5 +1110,66 @@ setTimeout(registerPush,3000);
 
 function openGuide(first){if(PREVIEW)return;GWELCOME=!!first;GI=0;document.getElementById('guide-bg').style.display='flex';guideRender();}
 </script>
+<style id="csg-css">
+#csg{position:fixed;inset:0;z-index:10050;background:#f4f7f5;display:none;flex-direction:column;font-family:inherit;}
+#csg.open{display:flex;}
+.csg-top{background:linear-gradient(135deg,#00643C,#0078C8);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;}
+.csg-top b{flex:1;font-size:1rem;}
+.csg-x{background:rgba(255,255,255,.22);border:none;color:#fff;border-radius:50%;width:34px;height:34px;font-size:1.1rem;cursor:pointer;}
+.csg-tabs{display:flex;background:#fff;border-bottom:2px solid #e6ece8;overflow-x:auto;}
+.csg-tabs button{flex:1;min-width:84px;padding:11px 6px;border:none;background:none;font-size:.74rem;font-weight:700;color:#888;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;}
+.csg-tabs button.on{color:#00643C;border-bottom-color:#00643C;}
+.csg-body{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch;}
+.csg-h{font-size:.78rem;font-weight:800;color:#0078C8;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px;}
+.csg-step{display:flex;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:7px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer;}
+.csg-step .n{flex:0 0 26px;height:26px;border-radius:50%;background:#e3f2fd;color:#0078C8;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;}
+.csg-step.done{opacity:.55;}.csg-step.done .n{background:#00643C;color:#fff;}.csg-step.done .t{text-decoration:line-through;}
+.csg-step .t{font-weight:700;font-size:.86rem;color:#1a2e2a;}.csg-step .d{font-size:.76rem;color:#666;margin-top:2px;line-height:1.35;}
+.csg-card{background:#fff;border-radius:12px;padding:12px;margin-bottom:9px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.csg-card .t{font-weight:800;font-size:.88rem;color:#00643C;margin-bottom:6px;}
+.csg-row{display:flex;justify-content:space-between;gap:10px;font-size:.78rem;padding:3px 0;border-top:1px solid #f0f0f0;}.csg-row span:first-child{color:#888;}.csg-row span:last-child{text-align:right;font-weight:600;color:#1a2e2a;}
+.csg-li{display:flex;gap:8px;background:#fff;border-radius:10px;padding:9px 11px;margin-bottom:6px;font-size:.8rem;color:#1a2e2a;line-height:1.35;}
+.csg-dl{display:block;background:#fff;border:2px solid #00643C;color:#00643C;border-radius:12px;padding:12px;margin-bottom:8px;font-weight:800;font-size:.84rem;text-decoration:none;text-align:center;}
+.csg-btn{background:#00643C;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-size:.76rem;font-weight:700;cursor:pointer;}
+.csg-note{font-size:.74rem;color:#888;margin:8px 2px;line-height:1.4;}
+</style>
+<div id="csg" role="dialog" aria-label="Guide tapis"><div class="csg-top"><b>📘 Guide nettoyage de tapis</b><button class="csg-x" onclick="closeCarpetGuide()" aria-label="Fermer">✕</button></div><div class="csg-tabs" id="csg-tabs"></div><div class="csg-body" id="csg-body"></div></div>
+<script id="csg-js">
+(function(){
+var D={"steps": [["A. Avant d'arriver", [["Charger la camionnette", "Mytee Lite + tuyaux, Henry PPR240 + sacs, 4 vaporisateurs étiquetés, brosses, kit perceuse, lampe UV, ruban masking, grooming rake, furniture blocks, VENTILATEUR + rallonge, Odor Out, serviettes"], ["Vérifier les produits", "niveau de chaque produit, vaporisateurs préparés"]]], ["B. Arrivée chez le client", [["Saluer et faire le tour", "demander les taches connues, les animaux, les zones à éviter ; confirmer les pièces du devis"], ["Photos AVANT", "chaque pièce + gros plan des taches, avant de commencer"], ["Brancher et allumer la Mytee Lite", "remplir EAU SEULEMENT, chauffe 8-10 min pendant que tu prépares la suite"], ["Dégager la pièce", "déplacer les petits meubles ; protéger les pieds de meubles lourds (blocks) et les plinthes"]]], ["C. Traitement", [["Pre-vacuum Henry", "passer lentement, dans deux directions"], ["Scan lampe UV", "pièce sombre, marquer les taches d'urine au ruban masking"], ["Pathfinder (pre-spray)", "toute la surface, ne pas laisser sécher — attendre 5-10 min"], ["Brosser", "brosse longue + brosse perceuse sur les taches"], ["Bio-Treatment PUR", "seulement sur les zones d'urine marquées — attendre 15 min minimum"], ["Jet Stream", "seulement si tapis très sale — attendre 5 min, brosse perceuse en cercles"]]], ["D. Extraction et finition", [["Extraction Mytee Lite", "eau seulement, passes lentes 30 cm/s, recouvrement 50%, jusqu'à eau de retour claire"], ["Fibre Rinse", "vaporiser — attendre 2-3 min, puis repasser la Mytee Lite eau seulement"], ["Grooming rake", "peigner les fibres dans le même sens"], ["Placer le VENTILATEUR", "rasant sur le tapis, cordon le long du mur, grille dégagée"], ["Odor Out Lemon", "saupoudrer, laisser agir 10 min avec le ventilateur en marche"], ["Aspirer avec Henry", "quand la surface est sèche au toucher"], ["Furniture blocks", "remettre les meubles lourds sur des blocks tant que le tapis est humide"]]], ["E. Fin du job", [["Photos APRÈS", "mêmes angles que les photos avant"], ["Vérifier avec le client", "montrer le résultat, expliquer le temps de séchage et de ne pas marcher avec des chaussures sur le tapis humide"], ["Éteindre et ranger le ventilateur", "si le client est d'accord pour le laisser sécher, noter l'heure de ramassage"], ["Nettoyer la machine", "vider le réservoir d'eau sale, rincer les tuyaux, vider/changer le sac Henry, nettoyer le filtre"], ["Terminer dans l'app", "cocher la checklist et arrêter ton chrono"]]]], "prods": [["1. Pathfinder — pre-spray", "190 ml + eau jusqu'à 2 L", "5-10 min", "TOUJOURS, chaque job. Vaporisateur, jamais dans la machine. Puis brosse longue + brosse perceuse sur les taches."], ["2. Bio-Treatment — enzymes animaux", "PUR, jamais d'eau", "15 min minimum", "Seulement si taches d'animaux détectées à la lampe UV. Vaporisateur dédié, puis brosse perceuse."], ["3. Jet Stream — shampoing", "30 ml + eau jusqu'à 2 L", "5 min", "Tapis très sale seulement (gras, +1 an sans nettoyage). Brosse perceuse en cercles. JAMAIS dans la Mytee Lite, jamais en excès (sur-mousse)."], ["4. Fibre Rinse — rinçage acide", "30 ml + eau jusqu'à 2 L", "2-3 min", "TOUJOURS, dernier produit chimique. Puis repasser la Mytee Lite eau seulement."], ["5. Odor Out Lemon — poudre", "poudre", "10 min", "TOUJOURS en finition, avec le ventilateur en marche. Aspirer avec Henry quand sec au toucher."], ["6. SANI-Q² — désinfectant", "5 ml dans 950 ml d'eau", "—", "SURFACES DURES seulement (salle de bain, comptoirs, toilettes). JAMAIS sur un tapis."]], "fan": [["ok", "À plat sur le sol, à 1–2 m du tapis humide, souffle RASANT sur la surface (pas vers le plafond)"], ["ok", "1 ventilateur par pièce ; grande pièce ou salon XL : le déplacer à mi-temps"], ["ok", "Durée habituelle : 1 à 3 heures — le tapis doit être sec ou à peine frais au toucher"], ["ok", "Entrée d'air (grille ronde à l'arrière) dégagée — jamais contre un mur, un rideau ou un meuble"], ["ok", "Cordon le long du mur, jamais en travers d'un passage ; interrupteur sur OFF avant de brancher"], ["ok", "Nettoyer la grille et le boîtier avec un chiffon sec après chaque job"], ["no", "Jamais sur un tapis détrempé ni dans de l'eau"], ["no", "Jamais les mains mouillées sur le cordon ou la prise ; ne pas utiliser un cordon abîmé"], ["no", "Ne pas le laisser tourner sans surveillance chez un client qui n'est pas d'accord, ni avec enfants / animaux près"]], "safe": [["ok", "Lampe UV : ne jamais regarder directement la lumière"], ["ok", "Machine à 210°F (99°C) : tuyaux et lance chauds — gants, ne jamais viser quelqu'un"], ["ok", "Sol mouillé = glissant : signaler la zone, chaussures antidérapantes"], ["ok", "Branchements : mains sèches, cordons hors des passages"], ["no", "Jamais de produit chimique dans la Mytee Lite"], ["no", "Jamais deux produits dans le même vaporisateur"], ["no", "Jamais de SANI-Q² sur un tapis"]], "dl": [["📕 Manuel de formation (PDF)", "guide/CleanSwift-Manuel-Formation-Carpet-v3.1.pdf"], ["📘 Manuel de formation (Word)", "guide/CleanSwift-Manuel-Formation-Carpet-v3.1.docx"], ["📋 Procédure — fiche camionnette (PDF)", "guide/CleanSwift-Procedure-Tapis.pdf"], ["📋 Procédure (Word)", "guide/CleanSwift-Procedure-Tapis.docx"]]};
+var TABS=[['proc','📋 Procédure'],['prod','🧪 Produits'],['fan','🌀 Ventilateur'],['safe','⚠️ Sécurité'],['dl','📥 Télécharger']];
+var cur='proc';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function getChecks(){try{return JSON.parse(sessionStorage.getItem('csg_checks')||'{}');}catch(e){return {};}}
+function setChecks(o){try{sessionStorage.setItem('csg_checks',JSON.stringify(o));}catch(e){}}
+function tabs(){document.getElementById('csg-tabs').innerHTML=TABS.map(function(t){return '<button class="'+(t[0]===cur?'on':'')+'" onclick="csgTab(\''+t[0]+'\')">'+t[1]+'</button>';}).join('');}
+function li(a){return a.map(function(x){return '<div class="csg-li"><span>'+(x[0]==='ok'?'✅':'❌')+'</span><span>'+esc(x[1])+'</span></div>';}).join('');}
+function render(){
+  tabs();var b=document.getElementById('csg-body'),h='';
+  if(cur==='proc'){
+    var ch=getChecks(),n=0,tot=0;
+    D.steps.forEach(function(g){h+='<div class="csg-h">'+esc(g[0])+'</div>';g[1].forEach(function(s){n++;tot++;h+='<div class="csg-step'+(ch[n]?' done':'')+'" onclick="csgToggle('+n+')"><div class="n">'+(ch[n]?'✓':n)+'</div><div><div class="t">'+esc(s[0])+'</div><div class="d">'+esc(s[1])+'</div></div></div>';});});
+    var done=Object.keys(ch).filter(function(k){return ch[k];}).length;
+    h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><b style="font-size:.84rem;color:#1a2e2a;">'+done+' / '+tot+' étapes</b><button class="csg-btn" onclick="csgReset()">↺ Recommencer</button></div><div style="background:#e0e8e3;border-radius:6px;height:7px;"><div style="background:#00643C;height:7px;border-radius:6px;width:'+Math.round(done/tot*100)+'%"></div></div>'+h+'<div class="csg-note">Touche une étape pour la cocher. Suis toujours cet ordre : chaque produit prépare le suivant.</div>';
+  } else if(cur==='prod'){
+    D.prods.forEach(function(p){h+='<div class="csg-card"><div class="t">'+esc(p[0])+'</div><div class="csg-row"><span>Dilution</span><span>'+esc(p[1])+'</span></div><div class="csg-row"><span>Temps d\'action</span><span>'+esc(p[2])+'</span></div><div class="csg-row"><span>Utilisation</span><span style="max-width:62%">'+esc(p[3])+'</span></div></div>';});
+    h+='<div class="csg-card"><div class="t">Machine — Mytee Lite 8070</div><div class="csg-row"><span>Contient</span><span>EAU SEULEMENT</span></div><div class="csg-row"><span>Température</span><span>210°F (99°C)</span></div><div class="csg-row"><span>Chauffe</span><span>8-10 min</span></div><div class="csg-row"><span>Passes</span><span>30 cm/s, recouvrement 50%</span></div></div>';
+  } else if(cur==='fan'){
+    h='<div class="csg-note" style="margin-top:0">Le ventilateur accélère le séchage après l\'extraction : un tapis qui sèche vite ne prend pas d\'odeur d\'humidité et se ré-encrasse moins.</div>'+li(D.fan);
+  } else if(cur==='safe'){ h=li(D.safe);
+  } else { h='<div id="csg-dl">'+D.dl.map(function(d){return '<a class="csg-dl" data-f="'+d[1]+'" href="'+d[1]+'" target="_blank" rel="noopener">'+esc(d[0])+'</a>';}).join('')+'</div><div class="csg-note">Les fichiers doivent être déposés dans le dossier « guide » du site.</div>';
+  }
+  b.innerHTML=h;b.scrollTop=0;
+  if(cur==='dl'&&window.fetch){document.querySelectorAll('#csg-dl a').forEach(function(a){fetch(a.dataset.f,{method:'HEAD'}).then(function(r){if(!r.ok)a.style.display='none';}).catch(function(){a.style.display='none';});});}
+}
+window.csgTab=function(t){cur=t;render();};
+window.csgToggle=function(n){var c=getChecks();c[n]=!c[n];setChecks(c);var y=document.getElementById('csg-body').scrollTop;render();document.getElementById('csg-body').scrollTop=y;};
+window.csgReset=function(){setChecks({});render();};
+window.openCarpetGuide=function(tab){cur=tab||'proc';render();document.getElementById('csg').classList.add('open');document.body.style.overflow='hidden';};
+window.closeCarpetGuide=function(){document.getElementById('csg').classList.remove('open');document.body.style.overflow='';};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeCarpetGuide();});
+})();
+</script>
+
 </body>
 </html>
