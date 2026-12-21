@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>CleanSwift — Confirm your service</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f2f6f4;color:#222}
+.wrap{max-width:460px;margin:0 auto;padding:18px 14px 40px}.logo{text-align:center;margin:6px 0 14px}.logo img{height:38px}
+.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
+h1{font-size:1.3rem;margin:0 0 4px;color:#00643C}.sub{color:#666;font-size:.9rem;margin:0 0 14px}
+table{width:100%;font-size:.92rem;border-collapse:collapse;margin-bottom:16px}td{padding:7px 0;border-bottom:1px solid #f0f0f0}td:last-child{text-align:right;font-weight:600}
+button{width:100%;padding:14px;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;border:none;margin-top:8px}
+.ok{background:#00843C;color:#fff}.sec{background:#eef1ef;color:#333}
+textarea{width:100%;min-height:90px;border:1px solid #ccd;border-radius:10px;padding:10px;font:inherit;margin-top:8px}
+.big{font-size:3rem;text-align:center}.c{text-align:center}.err{color:#c62828;font-size:.85rem;margin-top:6px}
+a.rev{display:block;text-align:center;background:#fff3cd;color:#7a5600;padding:12px;border-radius:12px;font-weight:700;text-decoration:none;margin-top:14px}
+</style></head><body><div class="wrap">
+<div class="logo"><img src="images/logo.png" alt="CleanSwift" onerror="this.style.display='none'"></div>
+<div class="card" id="box"><p class="sub c">Loading…</p></div></div>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyD6MtDfQ3455TNfYrkppAnW_GMDukNwI9c",authDomain:"cleanswift-crm-v2.firebaseapp.com",databaseURL:"https://cleanswift-crm-v2-default-rtdb.firebaseio.com",projectId:"cleanswift-crm-v2",storageBucket:"cleanswift-crm-v2.firebasestorage.app",messagingSenderId:"930460282224",appId:"1:930460282224:web:bf3da35eff3695ae6733b5"});
+var db=firebase.database(),SHEETS_URL='https://script.google.com/macros/s/AKfycbzWdyU5WQq8oY1UA1wmw0TF4gUpvjRwPQ9Smm8EsoOUpOjff7EGPXwC8BK4OPFMqmaH/exec';
+var q=new URLSearchParams(location.search),JID=(q.get('j')||'').replace(/[^\w\-]/g,''),TOK=q.get('t')||'',J=null;
+var box=document.getElementById('box');
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmtD(d){try{return new Date(d+'T12:00:00').toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric',year:'numeric'});}catch(e){return d||'';}}
+function dur(j){var t=j.timers||{},s=[],e=[];Object.keys(t).forEach(function(k){if(t[k].startedAt)s.push(new Date(t[k].startedAt).getTime());if(t[k].endedAt)e.push(new Date(t[k].endedAt).getTime());});
+ if(!s.length||!e.length)return j.duration||'';var m=Math.round((Math.max.apply(null,e)-Math.min.apply(null,s))/60000);if(m<=0)return j.duration||'';return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';}
+function team(j){var n=(j.cleaners&&j.cleaners.length?j.cleaners.map(function(c){return c&&c.name;}):String(j.empName||'').split(',')).filter(Boolean).map(function(x){return String(x).trim().split(' ')[0];});return n.join(', ');}
+function pushAdmins(title,body){
+ Promise.all(['owner','admin','mgr'].map(function(g){return db.ref('push_tokens/'+g).once('value');})).then(function(sn){var out=[];
+  sn.forEach(function(x){var v=x.val()||{};Object.keys(v).forEach(function(id){Object.values(v[id]||{}).forEach(function(t){if(typeof t==='string'&&out.indexOf(t)<0)out.push(t);});});});
+  if(out.length)fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'push',tokens:out,title:title,body:body,url:'./'})}).catch(function(){});}).catch(function(){});}
+function pushCleaners(title,body){
+ var ids=(J.cleaners&&J.cleaners.length?J.cleaners.map(function(c){return c&&c.id;}):[J.empId]).filter(Boolean); if(!ids.length)return;
+ db.ref('push_tokens/emp').once('value').then(function(sn){var v=sn.val()||{},out=[];ids.forEach(function(id){Object.values(v[id]||{}).forEach(function(t){if(typeof t==='string'&&out.indexOf(t)<0)out.push(t);});});
+  if(out.length)fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'push',tokens:out,title:title,body:body,url:'./employee.html'})}).catch(function(){});}).catch(function(){});}
+function bad(){box.innerHTML='<div class="big">🔗</div><h1 class="c">Link not valid</h1><p class="sub c">This link is invalid or has expired. Please contact CleanSwift at +1 368 885 5157.</p>';}
+function thanks(){box.innerHTML='<div class="big">💚</div><h1 class="c">Thank you!</h1><p class="sub c">Your approval has been recorded. We truly appreciate your business.</p><a class="rev" href="https://g.page/r/CYme-2qu1O2QEBM/review" target="_blank" rel="noopener">⭐ Enjoyed the service? Leave us a Google review</a>';}
+function issued(){box.innerHTML='<div class="big">📩</div><h1 class="c">We got your message</h1><p class="sub c">Sorry about that. We will contact you shortly to make it right.</p>';}
+function view(){
+ var a=J.approval;if(a.state==='approved'||J.status==='done'||J.status==='paid')return thanks();
+ var first=String(J.clientName||'').split(' ')[0];
+ box.innerHTML='<h1>Your service is complete</h1><p class="sub">Hi '+esc(first)+', please walk through and confirm the work.</p>'+(a.state==='issue'?'<div style="background:#fff3e0;color:#8a5200;border-radius:10px;padding:10px;font-size:.85rem;margin-bottom:12px;">We received your report: “'+esc(a.issueText||'')+'”. Once it is fixed you can confirm here.</div>':'')
+ +'<table><tr><td>Service</td><td>'+esc(J.service)+'</td></tr><tr><td>Date</td><td>'+esc(fmtD(J.date))+'</td></tr>'
+ +(team(J)?'<tr><td>Team</td><td>'+esc(team(J))+'</td></tr>':'')+(dur(J)?'<tr><td>Time on site</td><td>'+esc(dur(J))+'</td></tr>':'')+'</table>'
+ +'<button class="ok" id="b-ok">✓ I approve the work</button><button class="sec" id="b-pb">Report a problem</button><div id="pb"></div><p style="font-size:.78rem;color:#777;margin:14px 0 0;text-align:center;">If we do not hear from you within 24 hours, the service will be considered accepted.</p>';
+ document.getElementById('b-ok').onclick=function(){this.disabled=true;this.textContent='Saving…';
+  db.ref('jobs/'+JID+'/approval').update({state:'approved',approvedAt:new Date().toISOString(),approvedBy:'client'}).then(function(){return db.ref('jobs/'+JID).update({status:'done'});}).then(function(){pushAdmins('✅ Client approved',(J.clientName||'Client')+' approved the '+(J.service||'job'));pushCleaners('✅ Job approuvé','Le client a approuvé le job chez '+(J.clientName||'lui')+'. Tu peux partir, ta paie est comptée.');thanks();}).catch(function(){alert('Could not save. Please try again.');location.reload();});};
+ document.getElementById('b-pb').onclick=function(){this.style.display='none';
+  document.getElementById('pb').innerHTML='<textarea id="pt" placeholder="Tell us what is not right…"></textarea><div class="err" id="pe"></div><button class="ok" id="ps">Send</button>';
+  document.getElementById('ps').onclick=function(){var t=document.getElementById('pt').value.trim();if(t.length<3){document.getElementById('pe').textContent='Please describe the problem.';return;}
+   this.disabled=true;db.ref('jobs/'+JID+'/approval').update({state:'issue',issueText:t.slice(0,800),issueAt:new Date().toISOString()}).then(function(){pushAdmins('⚠️ Problem reported',(J.clientName||'Client')+': '+t.slice(0,80));pushCleaners('⚠️ Problème signalé','Le client signale un problème : '+t.slice(0,80));issued();});};};
+}
+if(!JID||!TOK)bad();else db.ref('jobs/'+JID).once('value').then(function(s){J=s.val();if(!J||!J.approval||J.approval.token!==TOK)return bad();view();}).catch(bad);
+</script></body></html>
