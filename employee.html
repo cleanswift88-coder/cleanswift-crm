@@ -409,7 +409,7 @@ db.ref('employees/' + empId).on('value', snap => {
   document.getElementById('emp-greeting').textContent = 'Hi ' + (emp.name || 'Cleaner') + ' 👋';
   GNAME = (emp.name || '').split(' ')[0];
   EMP_NAME = emp.name || '';
-  if(emp.name && (emp.welcomed === false || emp.guideV !== 2) && !GWELCOME && document.getElementById('guide-bg').style.display !== 'flex') openGuide(true);
+  if(emp.name && (emp.welcomed === false || emp.guideV !== 2) && !window.GWELCOME && document.getElementById('guide-bg').style.display !== 'flex') openGuide(true);
 });
 
 db.ref('jobs').on('value', snap => {
@@ -1252,7 +1252,7 @@ function sendPushToAdmins(title,body){
 }
 setTimeout(registerPush,3000);
 
-function openGuide(first){if(PREVIEW)return;GWELCOME=!!first;GI=0;document.getElementById('guide-bg').style.display='flex';guideRender();}
+function openGuide(first){if(PREVIEW&&first)return;GWELCOME=!!first;GI=0;document.getElementById('guide-bg').style.display='flex';guideRender();}
 </script>
 <style id="csg-css">
 #csg{position:fixed;inset:0;z-index:10050;background:#f4f7f5;display:none;flex-direction:column;font-family:inherit;}
