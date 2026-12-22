@@ -2066,10 +2066,30 @@ window.sendWhatsApp = function(phone,msg){
   window.open('https://wa.me/'+clean+'?text='+encodeURIComponent(msg),'_blank');
 };
 
+// ===== Résumé du job pour le client (anglais) =====
+window.clientJobSummary=function(j,short){
+  const AO={oven:'Inside oven',fridge:'Inside fridge',cabinets:'Cabinets',basement:'Basement',walls:'Wall washing',laundry:'Laundry'};
+  const extras=[];
+  (j.addons||[]).forEach(a=>extras.push(AO[a]||String(a).replace(/^[^A-Za-z0-9]+/,'')));
+  if(j.windows>0)extras.push(j.windows+' window'+(j.windows>1?'s':''));
+  if(j.carpetRooms>0)extras.push(j.carpetRooms+' carpet room'+(j.carpetRooms>1?'s':''));
+  if(j.laundryLoads>0)extras.push(j.laundryLoads+' laundry load'+(j.laundryLoads>1?'s':''));
+  const team=jobCleaners(j).map(c=>String(c.name||'').trim().split(/\s+/)[0]).filter(Boolean);
+  const when=short?(j.date+' at '+(j.time||'TBD')):(fmtDateLong(j.date)+' at '+(j.time||'TBD'));
+  const L=[];
+  L.push((short?'':'🧼 ')+'Service: '+(j.service||'Cleaning')+(j.size?' ('+j.size+')':''));
+  L.push((short?'':'📅 ')+'Date: '+when);
+  if(j.duration)L.push((short?'':'⏱️ ')+'Estimated duration: '+j.duration);
+  L.push((short?'':'📍 ')+'Address: '+(j.clientAddr||''));
+  if(extras.length)L.push((short?'':'➕ ')+'Extras: '+extras.join(', '));
+  if(Number(j.price)>0)L.push((short?'':'💲 ')+'Price: $'+Number(j.price).toFixed(2));
+  if(team.length)L.push((short?'':'👷 ')+(team.length>1?'Your team: ':'Your cleaner: ')+team.join(', '));
+  return L.join('\n');
+};
 window.sendReminderToClient = async function(jobId){
   const j=window.jobs[jobId];if(!j)return;
   update(ref(db,'jobs/'+jobId),{sentReminder:new Date().toISOString()});
-  const msg=`Hi ${j.clientName}! 👋 This is CleanSwift Edmonton.\n\n📅 Reminder: Your ${j.service} is scheduled for ${fmtDateLong(j.date)} at ${j.time||'TBD'}.\n\n📍 ${j.clientAddr}\n\nIf you need to reschedule, please reply. See you soon! 💚\n— CleanSwift Team`;
+  const msg=`Hi ${j.clientName}! 👋 This is CleanSwift Edmonton.\n\n📅 Reminder: your cleaning is coming up. Here are the details:\n\n${clientJobSummary(j)}\n\n✅ After the service, our cleaner will show you a QR code (you will also receive a link). Please scan it to confirm that the work was done to your satisfaction. If something is not right, you can report it on the same page.\n\nIf you need to reschedule, please reply. See you soon! 💚\n— CleanSwift Team`;
   sendWhatsApp(j.clientPhone,msg);
 };
 
@@ -4041,7 +4061,7 @@ window.sendSMS = function(phone,msg){
 
 window.sendReminderSMS = function(jobId){
   const j=window.jobs[jobId];if(!j)return;
-  const msg=`Hi ${j.clientName}! CleanSwift Edmonton reminder: Your ${j.service} is on ${j.date} at ${j.time||'TBD'}. Address: ${j.clientAddr}. Questions? Call +1 368 885 5157`;
+  const msg=`Hi ${j.clientName}! CleanSwift Edmonton reminder.\n${clientJobSummary(j,true)}\nAfter the service, please scan the QR code shown by our cleaner (or use the link we send you) to confirm the work was done. Questions? Call +1 368 885 5157`;
   sendSMS(j.clientPhone,msg);
 };
 
