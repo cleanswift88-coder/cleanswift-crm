@@ -559,7 +559,7 @@ function renderJobsList(){
     const isToday = j.date === t;
     const isAwL = j.status === 'awaiting';
     const cls = isDone ? 'done' : isToday ? 'today' : '';
-    const isPaid = j.status==='paid';
+    const isPaid = !!(j.payouts&&j.payouts[empId]);
     const statusBg = isAwL ? '#fff3e0' : isPaid ? '#e8f5e9' : isDone ? '#e8f5e9' : isToday ? '#fff3e0' : '#e3f2fd';
     const statusColor = isAwL ? 'var(--orange)' : isPaid ? 'var(--green)' : isDone ? 'var(--green)' : isToday ? 'var(--orange)' : 'var(--blue)';
     const statusTxt = isAwL ? '⏳ Attente client' : isPaid ? '💰 PAID' : isDone ? '✅ Done' : isToday ? '🔔 TODAY' : '📅 Upcoming';
@@ -708,7 +708,7 @@ function renderDetail(jobId){
       </div>
       <div style="display:flex;justify-content:space-between;padding:6px 0;">
         <span style="font-size:0.8rem;">💰 Payment</span>
-        <span style="font-size:0.75rem;font-weight:700;color:${j.status==='paid'?'var(--green)':'#aaa'};">${j.status==='paid'?'✓ Paid':'Pending'}</span>
+        <span style="font-size:0.75rem;font-weight:700;color:${(j.payouts&&j.payouts[empId])?'var(--green)':'#aaa'};">${(j.payouts&&j.payouts[empId])?'✓ Paid':'Pending'}</span>
       </div>
     </div>
 
