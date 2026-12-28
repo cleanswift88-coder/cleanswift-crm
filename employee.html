@@ -391,7 +391,53 @@ window.sendOvertime = async function(jobId, over){
   renderDetail(jobId);
 };
 
+// ===== Position au démarrage: confirmer qu'on est sur le lieu du job =====
+var FAR_M=500;   // au-delà de cette distance (m) de l'adresse, l'admin est alerté
+function getLocEx(){ return new Promise(function(res){ try{ if(!navigator.geolocation) return res({err:'unavailable'}); navigator.geolocation.getCurrentPosition(function(p){res({loc:{lat:Math.round(p.coords.latitude*1e5)/1e5,lng:Math.round(p.coords.longitude*1e5)/1e5,acc:Math.round(p.coords.accuracy||0)}});},function(er){res({err:(er&&er.code===1)?'denied':'unavailable'});},{timeout:12000,maximumAge:30000,enableHighAccuracy:true}); }catch(x){res({err:'unavailable'});} }); }
+function distM(a,b){ var R=6371000,r=function(x){return x*Math.PI/180;},dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)*Math.sin(dn/2); return Math.round(2*R*Math.asin(Math.sqrt(h))); }
+async function geocodeAddr(addr){ try{ if(!addr) return null; var q=addr; if(!/edmonton|alberta|,\s*AB\b/i.test(q)) q+=', Edmonton, Alberta, Canada'; var ctl=new AbortController(); var t=setTimeout(function(){ctl.abort();},6000); var r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q='+encodeURIComponent(q),{signal:ctl.signal}); clearTimeout(t); var a=await r.json(); if(a&&a[0]) return {lat:parseFloat(a[0].lat),lng:parseFloat(a[0].lon)}; }catch(x){} return null; }
+async function recordStartLoc(jobId,r,reason){
+  var j=allJobs[jobId]||{}, rec;
+  if(r&&r.loc){ rec={lat:r.loc.lat,lng:r.loc.lng,acc:r.loc.acc,at:new Date().toISOString()};
+    var g=await geocodeAddr(j.clientAddr||''); if(g){ rec.dist=distM(rec,g); rec.status=rec.dist>FAR_M?'far':'ok'; } else rec.status='unverified'; }
+  else rec={skipped:true,reason:reason||'denied',status:'skipped',at:new Date().toISOString()};
+  try{ await db.ref('jobs/'+jobId+'/startLoc/'+empId).set(rec); }catch(x){}
+  try{ if(rec.status==='far'){ var km=rec.dist>=1000?(rec.dist/1000).toFixed(1).replace('.',',')+' km':rec.dist+' m'; sendPushToAdmins('⚠️ Démarrage loin de l\'adresse',(GNAME||'Cleaner')+' a démarré à '+km+' de l\'adresse ('+(j.clientName||'job')+')'); }
+         else if(rec.status==='skipped'){ sendPushToAdmins('📍 Position non partagée',(GNAME||'Cleaner')+' a démarré sans partager sa position ('+(j.clientName||'job')+')'); } }catch(x){}
+  return rec;
+}
 window.startJobTimer = async function(jobId){
+  if(PREVIEW){ return _startTimerNow(jobId); }
+  var st=null; try{ st=navigator.permissions&&navigator.permissions.query?await navigator.permissions.query({name:'geolocation'}):null; }catch(x){}
+  if(st&&st.state==='granted'){ var r=await getLocEx(); if(r.loc){ await _startTimerNow(jobId); recordStartLoc(jobId,r); return; } }
+  askLoc(jobId, st&&st.state==='denied'?'denied':'');
+};
+window.askLoc=function(jobId,err){
+  var ov=document.getElementById('loc-ov');
+  if(!ov){ ov=document.createElement('div'); ov.id='loc-ov'; ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;'; document.body.appendChild(ov); }
+  var help=err==='denied'?'<div style="background:#fff3e0;border-radius:10px;padding:9px 11px;margin-top:10px;font-size:.78rem;color:#7a4a00;line-height:1.4;">⚠️ La localisation est bloquée pour cette application. Activez-la dans les réglages de votre téléphone (Position / GPS) et autorisez-la pour ce site, puis touchez « Réessayer ».</div>'
+    :err==='unavailable'?'<div style="background:#fff3e0;border-radius:10px;padding:9px 11px;margin-top:10px;font-size:.78rem;color:#7a4a00;line-height:1.4;">⚠️ Votre position n\'a pas pu être trouvée. Vérifiez que le GPS est activé et que vous avez du signal, puis touchez « Réessayer ».</div>':'';
+  ov.innerHTML='<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:20px;text-align:center;">'
+    +'<div style="font-size:2.4rem;">📍</div>'
+    +'<div style="font-weight:800;font-size:1.1rem;margin:6px 0;color:#0078C8;">Confirmez votre arrivée</div>'
+    +'<div style="font-size:.88rem;color:#333;line-height:1.5;">Pour démarrer ce job, merci de partager votre position. Elle nous permet uniquement de confirmer que vous êtes bien sur le lieu de la prestation.</div>'
+    +'<div style="font-size:.76rem;color:#666;margin-top:8px;line-height:1.4;">🔒 Votre position est enregistrée une seule fois, au démarrage. Elle n\'est jamais suivie en continu. Merci de votre collaboration !</div>'
+    +help
+    +'<button id="loc-go" onclick="locTry(\''+jobId+'\')" style="width:100%;margin-top:14px;padding:13px;border:none;border-radius:12px;background:#0078C8;color:#fff;font-weight:800;font-size:.95rem;">'+(err?'🔄 Réessayer':'📍 Partager ma position')+'</button>'
+    +'<button onclick="locSkip(\''+jobId+'\',\''+(err||'declined')+'\')" style="width:100%;margin-top:8px;padding:9px;border:none;background:none;color:#888;font-size:.78rem;text-decoration:underline;">Continuer sans partager</button>'
+    +'<div style="font-size:.68rem;color:#aaa;margin-top:2px;">L\'administrateur sera informé que la position n\'a pas été partagée.</div></div>';
+};
+window.locTry=async function(jobId){
+  var b=document.getElementById('loc-go'); if(b){ b.disabled=true; b.textContent='⏳ Recherche de votre position…'; }
+  var r=await getLocEx();
+  if(r.loc){ var ov=document.getElementById('loc-ov'); if(ov) ov.remove(); await _startTimerNow(jobId); recordStartLoc(jobId,r); }
+  else askLoc(jobId,r.err);
+};
+window.locSkip=async function(jobId,reason){
+  var ov=document.getElementById('loc-ov'); if(ov) ov.remove();
+  await _startTimerNow(jobId); recordStartLoc(jobId,null,reason);
+};
+window._startTimerNow = async function(jobId){
   const startedAt = new Date().toISOString();
   await db.ref('jobs/'+jobId+'/timers/'+empId).update({startedAt: startedAt});
   if(!(allJobs[jobId]||{}).jobStartedAt) await db.ref('jobs/'+jobId).update({jobStartedAt: startedAt});   // 1er départ = début du job (vue admin)
@@ -954,7 +1000,7 @@ var GUIDE={
   ['👋','Bienvenue chez CleanSwift, {name}!',"On est contents de t'avoir dans l'équipe! Voici un petit guide tout simple. Ça prend 2 minutes."],
   ['📋','1. Tes jobs',"En ouvrant l'application, tu vois la liste de tes jobs. Appuie sur un job pour voir l'adresse, l'heure, ta paie prévue et ce qu'il faut faire."],
   ['🆕','2. Jobs disponibles',"Quand un nouveau job est ouvert à toute l'équipe, tu reçois une <b>notification</b> et un <b>courriel</b> avec le type de nettoyage, le temps prévu et ta paie. <b>Les premiers à accepter prennent le job.</b> Si c'est déjà pris, pas de souci: il y aura un prochain job. Tu peux te retirer d'un job jusqu'à 24 h avant."],
-  ['📜','3. Avant de commencer',"Tu arrives chez le client? Appuie sur <b>START JOB</b>. Les <b>consignes</b> s'affichent: matériel, sécurité, code couleur des chiffons. Fais défiler jusqu'en bas, coche « J'ai vu, lu et je m'engage », et le chrono démarre."],
+  ['📜','3. Avant de commencer',"Tu arrives chez le client? Appuie sur <b>START JOB</b>. Les <b>consignes</b> s'affichent: matériel, sécurité, code couleur des chiffons. Fais défiler jusqu'en bas, coche « J'ai vu, lu et je m'engage », et le chrono démarre. L'app te demande aussi de <b>partager ta position</b> (une seule fois, au démarrage) pour confirmer que tu es bien sur le lieu du job."],
   ['✅','4. Fais tes tâches',"Coche chaque tâche terminée. La dernière ligne, <b style=\"color:#c62828\">MATÉRIEL NETTOYÉ ET RANGÉ</b> (en rouge qui clignote), est <b>obligatoire</b>: chiffons lavés, aspirateur vidé, tout bien rangé dans le sac."],
   ['⏱️','5. Le chrono',"Le chrono compte à l'envers: c'est le temps prévu pour le job. Tant que c'est <b>vert</b>, tout va bien. S'il devient <b>rouge</b> avec un <b>-</b>, tu as dépassé le temps prévu."],
   ['📨','6. Temps en plus',"Si tu as eu besoin de plus de temps, écris pourquoi après le job (par exemple « très sale »). L'admin regarde et peut accepter, et ça s'ajoute à ta paie."],
@@ -968,7 +1014,7 @@ var GUIDE={
   ['👋','Welcome to CleanSwift, {name}!',"We are happy to have you on the team! Here is a very simple guide. It takes 2 minutes."],
   ['📋','1. Your jobs',"When you open the app you see your list of jobs. Tap a job to see the address, the time, your expected pay and what to do."],
   ['🆕','2. Available jobs',"When a new job is open to the whole team, you get a <b>notification</b> and an <b>email</b> with the type of cleaning, the planned time and your pay. <b>The first people to accept get the job.</b> If it is already taken, no worries: there will be another one. You can withdraw from a job up to 24 h before."],
-  ['📜','3. Before you start',"At the client's place? Tap <b>START JOB</b>. The <b>rules</b> appear: equipment, safety, microfiber colour code. Scroll to the bottom, tick “I have seen, read and commit”, and the timer starts."],
+  ['📜','3. Before you start',"At the client's place? Tap <b>START JOB</b>. The <b>rules</b> appear: equipment, safety, microfiber colour code. Scroll to the bottom, tick “I have seen, read and commit”, and the timer starts. The app also asks you to <b>share your location</b> (once, at start) to confirm you are at the job address."],
   ['✅','4. Do your tasks',"Tick each finished task. The last line, <b style=\"color:#c62828\">EQUIPMENT CLEANED AND PUT AWAY</b> (flashing red), is <b>required</b>: cloths washed, vacuum emptied, everything put back in the bag."],
   ['⏱️','5. The timer',"The timer counts down: that is the time planned for the job. While it is <b>green</b>, all is well. If it turns <b>red</b> with a <b>-</b>, you went over the planned time."],
   ['📨','6. Extra time',"If you needed more time, write why after the job (for example “very dirty”). The admin reads it and can accept, and it is added to your pay."],
