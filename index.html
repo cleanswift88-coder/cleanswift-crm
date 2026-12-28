@@ -1363,6 +1363,16 @@ window.offerOpenSlots=function(j){const o=j&&j.offer;if(!o)return 0;return Math.
 
 // ===== APPROBATION CLIENT =====
 var MAT_LINE='⚠️ MATÉRIEL NETTOYÉ ET RANGÉ — chiffons lavés, aspirateur vidé, tout dans le sac';
+window.esc2=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+window.startLocChip=function(sl){
+  if(!sl) return '';
+  if(sl.skipped) return '<span style="color:#c62828;font-weight:700;">📍 position non partagée</span>';
+  var d=sl.dist, dt=d==null?'distance non vérifiée':(d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':d+' m');
+  var a='<a href="https://maps.google.com/?q='+sl.lat+','+sl.lng+'" target="_blank" rel="noopener" style="text-decoration:none;color:';
+  if(sl.status==='far') return a+'#c62828;font-weight:700;">⚠️ à '+dt+' de l\'adresse</a>';
+  if(sl.status==='ok') return a+'#2e7d32;">✅ sur place ('+dt+')</a>';
+  return a+'#888;">📍 '+dt+'</a>';
+};
 window.approvalChip=function(j){
   var a=j&&j.approval; if(!a) return '';
   if(a.state==='approved') return ' · ✅ Approuvé client';
@@ -1389,6 +1399,7 @@ window.approvalBlock=function(j){
     var done=(j.checklistDone||[]).length, tot=(j.checklist||[]).length;
     h+='<div style="background:#fff;border-radius:10px;padding:10px;margin-top:8px;font-size:.78rem;"><div style="font-weight:800;margin-bottom:4px;">📁 Dossier de preuves</div>'
      +'<div>⏱ Sur place : '+(tm||'—')+'</div>'
+     +'<div>🏁 Arrivée (START) : '+(j.startLoc?Object.keys(j.startLoc).map(function(k){var en=(window.emps||{})[k]||{};return esc2(en.name||k)+' '+startLocChip(j.startLoc[k]);}).join(' · '):'non enregistrée')+'</div>'
      +'<div>📍 Position : '+(loc?'<a href="https://maps.google.com/?q='+loc.lat+','+loc.lng+'" target="_blank" rel="noopener" style="color:var(--blue)">voir sur la carte</a> ('+fmt(loc.at)+')':'non disponible')+'</div>'
      +'<div>📜 Consignes acceptées : '+(rules||'non')+'</div>'
      +'<div>✅ Checklist : '+done+' / '+tot+'</div>'
@@ -1829,7 +1840,7 @@ function renderJobs(f, dayFilter){
           <button class="btn-xs" style="background:#e3f2fd;color:var(--blue);" onclick="viewJob('${j.id}')">👁 View</button>
           <button class="btn-xs" style="background:#fff3e0;color:var(--orange);" onclick="openEditJob('${j.id}')">✏️ Edit</button>
           <button class="btn-xs" style="background:#25D366;color:#fff;" onclick="sendReminderToClient('${j.id}')">💬 Remind</button>
-          ${offerCanLaunch(j)?`<button class="btn-xs" style="background:#e3f2fd;color:var(--blue);" onclick="event.stopPropagation();offerLaunch('${j.id}',true)">📢 Offrir</button>`:''}${j.status==='done'?`<button class="btn-xs" style="background:#e8f5e9;color:var(--green);" onclick="markPaid('${j.id}')">💰 Paid</button>`:''}
+          ${offerCanLaunch(j)?`<button class="btn-xs" style="background:#e3f2fd;color:var(--blue);" onclick="event.stopPropagation();offerLaunch('${j.id}',true)">📢 Offrir</button>`:''}${j.status==='done'?`<button class="btn-xs" style="background:#e8f5e9;color:var(--green);" onclick="markPaid('${j.id}')">💰 Paid</button>`:''}${j.status==='paid'?`<button class="btn-xs" style="background:#ffebee;color:var(--red);" onclick="event.stopPropagation();unmarkPaid('${j.id}')">↩ Annuler paiement</button>`:''}
           <button class="btn-xs" style="background:#ffebee;color:var(--red);" onclick="delJob('${j.id}')">🗑</button>
         </div>
       </div>`;
@@ -1875,7 +1886,7 @@ window.viewJob = function(id){
       <div style="font-size:0.74rem;font-weight:700;margin-bottom:4px;">⏱️ Chrono par cleaner</div>
       ${Object.keys(j.timers).map(id=>{const t=j.timers[id]||{};const nm=((jobCleaners(j).find(c=>c.id===id))||(window.emps||{})[id]||{}).name||id;const hm=x=>x?new Date(x).toLocaleTimeString('en-CA',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
         const d=(t.startedAt&&t.endedAt)?fmtHM((new Date(t.endedAt)-new Date(t.startedAt))/3600000):'';
-        return `<div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:2px 0;"><span>${nm}</span><span>${hm(t.startedAt)} → ${t.endedAt?hm(t.endedAt)+' · <b>'+d+'</b>':'<b style="color:var(--blue);">🔴 en cours</b>'}</span></div>`;}).join('')}
+        return `<div style="display:flex;justify-content:space-between;font-size:0.78rem;padding:2px 0;"><span>${nm}</span><span>${hm(t.startedAt)} → ${t.endedAt?hm(t.endedAt)+' · <b>'+d+'</b>':'<b style="color:var(--blue);">🔴 en cours</b>'}</span></div>${(j.startLoc&&j.startLoc[id])?'<div style="font-size:0.7rem;text-align:right;padding-bottom:2px;">'+startLocChip(j.startLoc[id])+'</div>':''}`;}).join('')}
     </div>`:''}
 
     ${renderCommStatus(j)}
@@ -1891,7 +1902,7 @@ window.viewJob = function(id){
       <button class="btn-xs" style="background:var(--orange);color:#fff;padding:7px 12px;" onclick="openEditJob('${j.id}');closeModal('modal-job-detail')">✏️ Edit Job</button>
       <button class="btn-xs" style="background:#888;color:#fff;padding:7px 12px;" onclick="downloadICS(window.jobs['${j.id}'])">📅 Calendar</button>
       ${j.service==='Carpet'?`<button class="btn-xs" style="background:#00643C;color:#fff;padding:7px 12px;" onclick="closeModal('modal-job-detail');openCarpetGuide()">📘 Guide tapis</button>`:''}
-      ${j.status==='done'?`<button class="btn-xs" style="background:var(--green);color:#fff;padding:7px 12px;" onclick="markPaid('${j.id}')">💰 Mark Paid</button>`:''}
+      ${j.status==='done'?`<button class="btn-xs" style="background:var(--green);color:#fff;padding:7px 12px;" onclick="markPaid('${j.id}')">💰 Mark Paid</button>`:''}${j.status==='paid'?`<button class="btn-xs" style="background:#ffebee;color:var(--red);padding:7px 12px;" onclick="unmarkPaid('${j.id}')">↩ Annuler le paiement</button>`:''}
 
       <!-- BOOKING CONFIRMATION -->
       <div style="width:100%;margin-top:6px;background:#e8f5e9;border-radius:10px;padding:8px 10px;">
