@@ -348,8 +348,8 @@ if(window.CS_SPLASH_MIN===0){var _s=document.getElementById('cs-splash-wrap'); i
     <div class="stat-card o"><div class="stat-v" id="p-topay">$0</div><div class="stat-l">👥 To Pay</div></div>
     <div class="stat-card p"><div class="stat-v" id="p-profit">$0</div><div class="stat-l">📈 Profit</div></div>
   </div>
-  <div class="card"><div class="card-title">⏳ Pending Payments</div><div id="pay-pending"><div class="loading">Loading</div></div></div>
-  <div class="card"><div class="card-title">✅ History</div><div id="pay-done"><div class="loading">Loading</div></div></div>
+  <div class="card"><div class="card-title">⏳ Jobs terminés — paiement du client à encaisser</div><div id="pay-pending"><div class="loading">Loading</div></div></div>
+  <div class="card"><div class="card-title">✅ Jobs payés par le client</div><div id="pay-done"><div class="loading">Loading</div></div></div>
 </div>
 
 <!-- MODAL: Notifications -->
@@ -1966,20 +1966,20 @@ window.createNextJob = async function(jobId,nextDate){
 };
 
 window.markPaid = async function(id){
-  const j0=window.jobs[id]||{}, now=new Date().toISOString(), upd={status:'paid',paidAt:now};
-  try{ jobCleaners(j0).forEach(c=>{ if(c.id && !(j0.payouts&&j0.payouts[c.id])) upd['payouts/'+c.id]={paidAt:now,amount:Math.round(cleanerJobPay(j0,c)*100)/100,rate:empRate(c.id)}; }); }catch(e){}
-  await update(ref(db,'jobs/'+id),upd);
+  // Paiement DU CLIENT seulement. Les cleaners se paient dans la page Paie (reçu WhatsApp).
+  await update(ref(db,'jobs/'+id),{status:'paid',paidAt:new Date().toISOString()});
   closeModal('modal-job-detail');
-  notify('💰 Payment confirmed!');
+  notify('💰 Paiement du client confirmé — les cleaners se paient dans Paie');
 };
 
 window.unmarkPaid = async function(id){
   if(!can('pay')){deny();return;}
   const j=window.jobs[id]; if(!j) return;
-  if(!confirm('Remettre ce job « à payer » ?\n'+j.clientName+' · '+fmtDate(j.date)+'\nLes montants versés enregistrés seront effacés et recalculés.')) return;
-  await remove(ref(db,'jobs/'+id+'/payouts'));
+  if(!confirm('Annuler le paiement du CLIENT pour ce job ?\n'+j.clientName+' · '+fmtDate(j.date)+'\nLes paiements déjà versés aux cleaners (avec reçu) sont conservés.')) return;
+  const po=j.payouts||{};
+  for(const k of Object.keys(po)){ if(!(po[k]&&po[k].payslip)) await remove(ref(db,'jobs/'+id+'/payouts/'+k)); }   // anciens paiements automatiques (sans reçu)
   await update(ref(db,'jobs/'+id),{status:'done',paidAt:null});
-  notify('↩ Paiement annulé — le job est de nouveau à payer');
+  notify('↩ Paiement du client annulé — le job est de nouveau à encaisser');
 };
 window.adjustPayout = async function(id,empId){
   if(!can('pay')){deny();return;}
@@ -3225,18 +3225,44 @@ window.renderPayroll=function(){
   body.innerHTML=(rows.length?rows.map(r=>`
     <div style="display:flex;justify-content:space-between;padding:9px;border-radius:10px;margin-bottom:5px;background:${r.paidOut?'#f5f5f5':'#fff3e0'};font-size:0.78rem;">
       <div><b>${r.j.clientName}</b><br><span style="color:#666;">${fmtDate(r.j.date)} · ${r.noTimer?'⚠️ pas de durée (montant du job)':'Prévu '+fmtHM(r.sched)+(r.extra?' + '+fmtHM(r.extra)+' validé':'')}${r.real?' · Réel '+fmtHM(r.real):''}${r.over&&!r.extra?(r.ot&&r.ot.status==='pending'?' · <b style="color:#b26a00;">⏳ supp. en attente</b>':r.ot&&r.ot.status==='rejected'?' · <b style="color:#d32f2f;">supp. refusé</b>':' · <b style="color:#d32f2f;">+'+fmtHM(r.over)+' non payé</b>'):''}</span></div>
-      <div style="text-align:right;font-weight:800;color:${r.paidOut?'#888':'var(--orange)'};">${money(r.amount)}${r.paidOut?' ✓':''}</div>
+      <div style="text-align:right;font-weight:800;color:${r.paidOut?'#888':'var(--orange)'};">${money(r.paidOut&&r.paidOut.amount!=null&&!isNaN(parseFloat(r.paidOut.amount))?parseFloat(r.paidOut.amount):r.amount)}${r.paidOut?' ✓':''}${r.paidOut?`<div><button class="btn-xs" style="background:#ffebee;color:var(--red);margin-top:4px;padding:4px 8px;font-size:.68rem;" onclick="unpayCleanerJob('${r.j.id}','${id}')">↩ Annuler</button></div>`:''}</div>
     </div>`).join(''):'<div class="empty">Aucun job terminé sur cette période</div>')+
   (unpaid.length?`<div style="display:flex;justify-content:space-between;font-weight:800;padding:10px 4px;"><span>À payer: ${fmtHM(th)}</span><span style="color:var(--green);">${money(tp)}</span></div>
     <div style="background:#e3f2fd;border-radius:10px;padding:10px;margin:6px 0;font-size:0.78rem;">🏦 Interac: ${e.email?'<b>'+e.email+'</b>':'<span style="color:var(--red);">aucun courriel enregistré</span>'}
       <button class="btn" style="width:100%;margin-top:8px;background:#005daa;color:#fff;" onclick="interacRBC('${id}',${Math.round(tp*100)/100})">🏦 Copier le courriel + ouvrir RBC (${money(tp)})</button></div>
-    <button class="btn btn-green" style="width:100%;" onclick="payCleaner()">✓ Marquer payé + envoyer le reçu sur WhatsApp</button>`:'');
+    <button class="btn btn-green" style="width:100%;" onclick="payCleaner()">✓ Marquer payé + envoyer le reçu sur WhatsApp</button>`:'')+
+  (rows.some(r=>r.paidOut)?(()=>{const pt=rows.filter(r=>r.paidOut).reduce((s2,r)=>s2+(r.paidOut.amount!=null&&!isNaN(parseFloat(r.paidOut.amount))?parseFloat(r.paidOut.amount):r.amount),0);
+    return `<div style="display:flex;justify-content:space-between;font-weight:700;padding:8px 4px;color:#666;"><span>Déjà payé sur la période</span><span>${money(pt)} ✓</span></div>
+    <button class="btn" style="width:100%;background:#25D366;color:#fff;" onclick="resendPayslip()">💬 Renvoyer le reçu WhatsApp (${money(pt)})</button>`;})():'');
   renderPayslipHistory();
 };
 function buildPayslipText(ps){
   const lines=ps.lines.map(l=>`${l.date}  ${l.client}\n   Heures prévues: ${l.hours} × ${money(l.rate)}/h = ${money(l.amount)}`+(l.over?`\n   ⏱️ Temps réel ${l.real}: +${l.over} au-delà du temps prévu (non payé)`:'')).join('\n');
   return `🧾 CLEANSWIFT — REÇU DE PAIE\nN° ${ps.number}\n\nCleaner: ${ps.name}\nPériode: ${ps.from} → ${ps.to}\nDate de paiement: ${ps.paidDate}\n\n${lines}\n\n──────────────\nTotal heures payées: ${ps.totalHours}\nTaux horaire: ${money(ps.rate)}/h\nTOTAL PAYÉ: ${money(ps.total)}\n──────────────\n\nLe paiement est basé sur les heures prévues pour chaque prestation. Si le travail dépasse le temps prévu, les heures en plus ne sont payées que si l'admin les valide (explique la raison dans l'app après le job).\n\nMerci pour ton travail! 🙏\nSi quelque chose ne correspond pas à tes heures, réponds à ce message.\n\nCleanSwift · Edmonton · cleanswifts.com`;
 }
+window.unpayCleanerJob=async function(jobId,empId){
+  if(!can('pay')){deny();return;}
+  const j=window.jobs[jobId], po=j&&j.payouts&&j.payouts[empId]; if(!po) return;
+  const e=(window.emps||{})[empId]||{};
+  if(!confirm('Annuler le paiement de '+(e.name||'cette cleaner')+' pour ce job ?\n'+j.clientName+' · '+fmtDate(j.date)+(po.payslip?'\n(Le reçu '+po.payslip+' reste dans l\'historique.)':'')+'\nLe job redevient « à payer » pour elle.')) return;
+  await remove(ref(db,'jobs/'+jobId+'/payouts/'+empId));
+  notify('↩ Paiement de '+(e.name||'la cleaner')+' annulé pour ce job');
+};
+window.resendPayslip=function(){
+  const id=document.getElementById('pr-emp').value; if(!id) return;
+  const from=document.getElementById('pr-from').value, to=document.getElementById('pr-to').value;
+  const rows=payrollRows(id,from,to).filter(r=>r.paidOut); if(!rows.length) return;
+  const e=(window.emps||{})[id]||{};
+  const amt=r=>Math.round((r.paidOut.amount!=null&&!isNaN(parseFloat(r.paidOut.amount))?parseFloat(r.paidOut.amount):r.amount)*100)/100;
+  const nums=[...new Set(rows.map(r=>r.paidOut.payslip).filter(Boolean))];
+  const total=rows.reduce((s2,r)=>s2+amt(r),0), th=rows.reduce((s2,r)=>s2+r.h,0);
+  const lastPaid=rows.map(r=>r.paidOut.paidAt||'').sort().pop()||'';
+  const ps={id:'copie',number:(nums.length===1&&rows.every(r=>r.paidOut.payslip===nums[0]))?nums[0]:'RAPPEL-'+today().replace(/-/g,''),empId:id,name:e.name,from,to,paidDate:lastPaid.slice(0,10)||today(),rate:rows[0].rate,total:Math.round(total*100)/100,totalHours:fmtHM(th),
+    lines:rows.map(r=>({jobId:r.j.id,date:r.j.date,client:r.j.clientName,hours:r.noTimer?'(forfait)':fmtHM(r.sched)+(r.extra?' + '+fmtHM(r.extra)+' supp. validé':''),real:r.real?fmtHM(r.real):'',over:r.over?fmtHM(r.over):'',rate:r.rate,amount:amt(r)}))};
+  window._ps=ps;
+  if((e.phone||'').replace(/\D/g,'').length>=10) window.open(waLink(ps),'_blank');
+  else{ notify('⚠️ Pas de numéro pour '+(e.name||'la cleaner')+' — reçu à copier','var(--orange)'); showPayslip(ps); }
+};
 window.payCleaner=async function(){
   const id=document.getElementById('pr-emp').value;if(!id)return;
   const from=document.getElementById('pr-from').value,to=document.getElementById('pr-to').value;
@@ -3311,7 +3337,8 @@ function renderPayments(){
   const pending=jobsList.filter(j=>j.status==='done'&&jobPayTotal(j)>0);
   const totalEarned=paid.reduce((s,j)=>s+(j.price||0),0);
   const totalPaid=paid.reduce((s,j)=>s+jobPayTotal(j),0);
-  const topay=pending.reduce((s,j)=>s+jobPayTotal(j),0);
+  // « To Pay » = ce qu'on doit encore aux cleaners (jobs terminés sans paiement cleaner enregistré)
+  const topay=jobsList.filter(j=>j&&(j.status==='done'||(j.status==='paid'&&(j.paidAt||'')>='2026-12-28'))).reduce((s,j)=>s+jobCleaners(j).reduce((t2,c)=>t2+((j.payouts&&j.payouts[c.id])?0:cleanerJobPay(j,c)),0),0);
   document.getElementById('p-earned').textContent=money(totalEarned);
   document.getElementById('p-topay').textContent=money(topay);
   document.getElementById('p-profit').textContent=money(totalEarned-totalPaid);
@@ -3328,7 +3355,7 @@ function renderPayments(){
     return `<div style="border:1px solid #f0f0f0;border-radius:12px;padding:10px;margin-bottom:10px;">
       <div style="font-size:0.78rem;font-weight:700;color:var(--dark);margin-bottom:8px;">📋 ${j.clientName} · ${fmtDate(j.date)} · Total: ${money(tot)}</div>
       ${jobCleaners(j).map(c=>row(j,c,'#fff3e0')).join('')}
-      <button class="btn-xs" style="width:100%;background:var(--green);color:#fff;padding:8px;" onclick="markPaid('${j.id}')">✓ Mark All Paid — ${money(tot)}</button>
+      <button class="btn-xs" style="width:100%;background:var(--green);color:#fff;padding:8px;" onclick="markPaid('${j.id}')">💰 Le client a payé — marquer payé</button>
     </div>`;
   }).join(''):'<div class="empty">No pending payments 🎉</div>';
   document.getElementById('pay-done').innerHTML=paid.slice(0,20).map(j=>`
