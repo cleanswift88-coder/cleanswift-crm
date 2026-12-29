@@ -2687,7 +2687,7 @@ function ctCleanerObjs(c){
 function ctBuildJob(c,date){
   const cleaners=ctCleanerObjs(c), cl=(window.clients||{})[c.clientId]||{};
   return {id:'ct_'+c.id+'_'+date,contractId:c.id,clientId:c.clientId,clientName:cl.name||c.clientName||'Client',clientPhone:cl.phone||'',clientAddr:cl.address||c.clientAddr||'',
-    service:c.service||'Commercial',size:'',price:ctVisitPrice(c,date),date,time:c.time||'09:00',duration:c.duration||'2h',
+    clientType:(c.type==='residential'?'home':'business'),service:c.service||'Commercial',size:'',price:ctVisitPrice(c,date),date,time:c.time||'09:00',duration:c.duration||'2h',
     empId:cleaners[0]?cleaners[0].id:'',empName:cleaners.map(x=>x.name).join(', ')||'Unassigned',cleaners,pay:cleaners.reduce((s,x)=>s+x.pay,0),
     notes:c.notes||'',addons:[],windows:0,carpetRooms:0,laundryLoads:0,carpetDetails:null,status:'confirmed',createdAt:new Date().toISOString(),
     checklist:[...getChecklist(c.service||'Commercial'),MAT_LINE],checklistDone:[]};
