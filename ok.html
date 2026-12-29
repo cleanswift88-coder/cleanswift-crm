@@ -13,7 +13,7 @@ button{width:100%;padding:14px;border-radius:12px;font-size:1rem;font-weight:700
 .ok{background:#00843C;color:#fff}.sec{background:#eef1ef;color:#333}
 textarea{width:100%;min-height:90px;border:1px solid #ccd;border-radius:10px;padding:10px;font:inherit;margin-top:8px}
 .big{font-size:3rem;text-align:center}.c{text-align:center}.err{color:#c62828;font-size:.85rem;margin-top:6px}
-a.rev{display:block;text-align:center;background:#fff3cd;color:#7a5600;padding:12px;border-radius:12px;font-weight:700;text-decoration:none;margin-top:14px}
+a.rev{display:block;text-align:center;background:#ffc107;color:#3d2c00;padding:16px 12px;border-radius:14px;font-weight:800;font-size:1.05rem;text-decoration:none;margin-top:6px;box-shadow:0 4px 14px rgba(255,193,7,.45);animation:revp 2s ease-in-out infinite}@keyframes revp{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}@media (prefers-reduced-motion:reduce){a.rev{animation:none}}
 </style></head><body><div class="wrap">
 <div class="logo"><img src="images/logo.png" alt="CleanSwift" onerror="this.style.display='none'"></div>
 <div class="card" id="box"><p class="sub c">Loading…</p></div></div>
@@ -36,7 +36,18 @@ function pushCleaners(title,body){
  db.ref('push_tokens/emp').once('value').then(function(sn){var v=sn.val()||{},out=[];ids.forEach(function(id){Object.values(v[id]||{}).forEach(function(t){if(typeof t==='string'&&out.indexOf(t)<0)out.push(t);});});
   if(out.length)fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'push',tokens:out,title:title,body:body,url:'./employee.html'})}).catch(function(){});}).catch(function(){});}
 function bad(){box.innerHTML='<div class="big">🔗</div><h1 class="c">Link not valid</h1><p class="sub c">This link is invalid or has expired. Please contact CleanSwift at +1 368 885 5157.</p>';}
-function thanks(){box.innerHTML='<div class="big">💚</div><h1 class="c">Thank you!</h1><p class="sub c">Your approval has been recorded. We truly appreciate your business.</p><a class="rev" href="https://g.page/r/CYme-2qu1O2QEBM/review" target="_blank" rel="noopener">⭐ Enjoyed the service? Leave us a Google review</a>';}
+function placeWord(j){
+  j=j||{};var t=j.clientType;
+  if(t==='home'||t==='business')return t==='home'?'home':'business';
+  if(j.service==='Commercial')return 'business';
+  if(j.contractId)return 'space';   // job de contrat ancien sans type: formule neutre
+  return 'home';
+}
+function thanks(){box.innerHTML='<div class="big">💚</div><h1 class="c">Thank you!</h1><p class="sub c">Your approval has been recorded. We\'re so glad we could take care of your '+placeWord(typeof J!=='undefined'?J:null)+' today.</p>'
+ +'<p class="c" style="font-weight:800;color:#0a5c36;margin:18px 0 4px;font-size:1.02rem">Your feedback means the world to us.</p>'
+ +'<p class="sub c" style="margin:0 0 10px">It takes less than a minute and helps others find us. \ud83d\udc47</p>'
+ +'<a class="rev" href="https://g.page/r/CYme-2qu1O2QEBM/review" target="_blank" rel="noopener">\u2b50 Tap here to leave a Google review</a>'
+ +'<p class="c" style="font-size:.72rem;color:#888;margin:8px 0 0">Opens Google in a new tab</p>';}
 function issued(){box.innerHTML='<div class="big">📩</div><h1 class="c">We got your message</h1><p class="sub c">Sorry about that. We will contact you shortly to make it right.</p>';}
 function view(){
  var a=J.approval;if(a.state==='approved'||J.status==='done'||J.status==='paid')return thanks();
